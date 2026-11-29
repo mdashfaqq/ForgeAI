@@ -1,0 +1,124 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    background: #050505;
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 15% -10%, rgba(255, 255, 255, 0.055), transparent 24rem),
+      radial-gradient(circle at 100% 20%, rgba(255, 255, 255, 0.025), transparent 20rem),
+      #050505;
+    color: #f5f5f5;
+    font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #080808;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    border: 2px solid #080808;
+    border-radius: 999px;
+    background: #303030;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-black transition-all duration-200;
+    background: #f4f4f2;
+    box-shadow: 0 8px 30px rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.6);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #ffffff;
+    transform: translateY(-1px);
+    box-shadow: 0 12px 36px rgba(255, 255, 255, 0.12);
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-medium text-neutral-200 transition-all duration-200;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.075);
+    border-color: rgba(255, 255, 255, 0.14);
+  }
+
+  .card {
+    @apply rounded-2xl p-6;
+    background: rgba(12, 12, 12, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.075);
+    box-shadow:
+      0 24px 80px rgba(0, 0, 0, 0.48),
+      inset 0 1px 0 rgba(255, 255, 255, 0.025);
+    backdrop-filter: blur(18px);
+  }
+
+  .input-field {
+    @apply w-full rounded-xl px-4 py-3 text-[14px] text-neutral-100 transition-all duration-200;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    outline: none;
+  }
+
+  .input-field::placeholder {
+    color: #666;
+  }
+
+  .input-field:focus {
+    background: rgba(255, 255, 255, 0.052);
+    border-color: rgba(255, 255, 255, 0.23);
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.055);
+  }
+
+  .input-label {
+    @apply mb-2 block text-[12px] font-semibold uppercase tracking-[0.14em] text-neutral-400;
+  }
+}
+
+/* Premium neutral surface system for the existing interface. */
+.bg-gray-900 { background-color: #080808 !important; }
+.bg-gray-800 { background-color: #0d0d0d !important; }
+.bg-gray-700 { background-color: #151515 !important; }
+.bg-gray-600 { background-color: #232323 !important; }
+.border-gray-700 { border-color: rgba(255, 255, 255, 0.075) !important; }
+.border-gray-600 { border-color: rgba(255, 255, 255, 0.11) !important; }
+.text-gray-300 { color: #d4d4d4 !important; }
+.text-gray-400 { color: #a3a3a3 !important; }
+.text-gray-500 { color: #737373 !important; }
+.text-blue-500, .text-blue-400, .text-cyan-400 { color: #ededed !important; }
+.bg-blue-600 { background-color: #ededed !important; color: #080808 !important; }
+.bg-blue-900 { background-color: rgba(255, 255, 255, 0.08) !important; }
+.text-blue-200, .text-blue-300 { color: #f5f5f5 !important; }
+.from-blue-600 { --tw-gradient-from: #ededed var(--tw-gradient-from-position) !important; }
+.to-cyan-400 { --tw-gradient-to: #777777 var(--tw-gradient-to-position) !important; }
+.bg-purple-400 { color: #ededed !important; }

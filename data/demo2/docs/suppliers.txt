@@ -1,0 +1,64 @@
+SHIP SPARE PARTS SUPPLIERS
+
+MARINE SUPPLIES INC.
+Contact: John Smith
+Email: john@marinesupplies.com
+Phone: 555-0100
+Shipping: Free shipping on orders over $500
+Standard shipping: $25 flat rate
+Expedited shipping: $50 flat rate (2-3 days)
+Payment terms: Net 30
+Discount: 5% on orders over $1000
+
+OCEAN EQUIPMENT CO.
+Contact: Sarah Johnson
+Email: sarah@oceanequip.com
+Phone: 555-0101
+Shipping: Calculated at 10% of order value
+Minimum order: $200
+Payment terms: Net 45
+Discount: 3% on orders over $2000
+
+NAUTICAL PARTS LTD.
+Contact: Mike Brown
+Email: mike@nauticalparts.com
+Phone: 555-0102
+Shipping: $15 flat rate for orders under $300
+$30 flat rate for orders $300-$1000
+Free shipping on orders over $1000
+Payment terms: Net 60
+Discount: 7% on orders over $3000
+
+GLOBAL MARINE SUPPLY
+Contact: Lisa Chen
+Email: lisa@globalmarine.com
+Phone: 555-0103
+Shipping: Zone-based pricing
+Zone A (local): $20
+Zone B (regional): $35
+Zone C (national): $50
+Payment terms: Credit card only
+Discount: No volume discounts
+
+DEEP SEA DISTRIBUTORS
+Contact: Tom Wilson
+Email: tom@deepseadist.com
+Phone: 555-0104
+Shipping: $40 flat rate
+Expedited available: +$30
+Payment terms: Net 30
+Discount: 10% on orders over $5000
+
+SUPPLIER RATINGS
+Marine Supplies Inc.: 4.5/5 stars, 98% on-time delivery
+Ocean Equipment Co.: 4.2/5 stars, 95% on-time delivery
+Nautical Parts Ltd.: 4.7/5 stars, 99% on-time delivery
+Global Marine Supply: 3.8/5 stars, 92% on-time delivery
+Deep Sea Distributors: 4.0/5 stars, 94% on-time delivery
+
+PREFERRED SUPPLIERS BY CATEGORY
+Engine parts: Marine Supplies Inc., Ocean Equipment Co.
+Electrical parts: Global Marine Supply, Deep Sea Distributors
+Navigation equipment: Nautical Parts Ltd.
+Hydraulic components: Marine Supplies Inc.
+Propulsion parts: Deep Sea Distributors

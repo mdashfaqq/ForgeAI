@@ -1,0 +1,66 @@
+PROCUREMENT PRICING POLICY
+
+BULK DISCOUNTS
+Orders under $500: No discount
+Orders $500-$999: 2% discount
+Orders $1000-$2499: 5% discount
+Orders $2500-$4999: 8% discount
+Orders $5000+: 10% discount
+
+Discounts are applied to the subtotal before shipping costs.
+Bulk discounts do not stack with supplier-specific discounts - the higher discount applies.
+
+EXPEDITED SHIPPING
+Standard shipping: Included in supplier rates
+Expedited shipping: +$30 flat rate
+Overnight shipping: +$75 flat rate
+Expedited shipping reduces lead time by 50%
+
+MINIMUM ORDER QUANTITIES
+Some parts have minimum order quantities:
+- Seals and gaskets: Minimum 10 units
+- Fasteners: Minimum 50 units
+- Hydraulic hoses: Minimum 5 units
+- Filters: Minimum 3 units
+
+Minimum order quantities are waived for emergency orders with manager approval.
+
+EMERGENCY ORDERS
+Emergency orders are processed within 24 hours.
+Emergency fee: 15% surcharge on order subtotal
+Emergency orders qualify for expedited shipping at no additional cost.
+Emergency orders require director-level approval.
+
+REORDER POINTS
+The system automatically generates reorder alerts when stock falls below:
+- Critical parts: 5 units
+- Important parts: 10 units
+- Standard parts: 20 units
+
+Critical parts are those with lead time > 14 days or no substitute available.
+
+PRICE MATCHING
+The company will match competitor prices for identical parts.
+Customer must provide written quote from competitor.
+Price matching applies to parts only, not shipping.
+Price matching is available within 30 days of purchase.
+
+CURRENCY
+All prices are in USD.
+International orders may be subject to currency conversion fees of 2%.
+Payment in foreign currency requires prior approval.
+
+TAXES
+Sales tax is calculated based on delivery location.
+Tax-exempt organizations must provide valid documentation.
+Tax-exempt status must be verified before first order.
+
+BUDGET CODES
+Each procurement request must include a budget code:
+- MAINT: Routine maintenance
+- REPAIR: Unscheduled repairs
+- UPGRADE: Equipment upgrades
+- EMERGENCY: Emergency repairs
+- STOCK: Stock replenishment
+
+Budget codes determine approval workflow and priority.

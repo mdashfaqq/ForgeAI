@@ -1,0 +1,21 @@
+part_id,part_name,category,unit_price,stock_quantity,lead_time_days
+SP-001,Main Bearing,Engine,250.00,45,7
+SP-002,Piston Ring Set,Engine,180.00,120,5
+SP-003,Fuel Injector,Engine,320.00,30,10
+SP-004,Water Pump,Cooling,145.00,75,5
+SP-005,Radiator Hose,Cooling,45.00,200,3
+SP-006,Thermostat,Cooling,35.00,150,3
+SP-007,Starter Motor,Electrical,450.00,20,14
+SP-008,Alternator,Electrical,380.00,25,10
+SP-009,Battery,Electrical,120.00,100,5
+SP-010,Hydraulic Pump,Hydraulic,520.00,15,21
+SP-011,Hydraulic Hose,Hydraulic,65.00,300,3
+SP-012,Seal Kit,Hydraulic,25.00,500,2
+SP-013,Propeller Shaft,Propulsion,850.00,8,28
+SP-014,Rudder Bearing,Propulsion,420.00,12,14
+SP-015,Strut,Propulsion,280.00,20,10
+SP-016,Navigation Light,Electrical,95.00,80,5
+SP-017,Compass,Navigation,650.00,10,21
+SP-018,GPS Unit,Navigation,1200.00,5,28
+SP-019,Radar,Navigation,3500.00,3,45
+SP-020,Anemometer,Navigation,280.00,15,14
