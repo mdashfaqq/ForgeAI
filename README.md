@@ -6,6 +6,10 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.104-009688.svg)](https://fastapi.tiangolo.com/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
+## 🎥 Demo Video
+
+- **Watch the Walkthrough:** [ForgeAI Demo Video (Google Drive)](https://drive.google.com/file/d/1bpO41q7c0NwPKa8pB8Z4mqg_Ndsw5jjQ/view?usp=sharing)
+
 ## 📋 Overview
 
 ForgeAI is an autonomous system that takes a one-paragraph brief plus a folder of documents and produces a working, tested AI agent. It generates the system prompt, retrieval configuration, tool selection, output contract, and an auto-generated evaluation set - then improves its own output until the evals pass or a budget runs out.
