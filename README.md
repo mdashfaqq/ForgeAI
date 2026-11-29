@@ -90,7 +90,11 @@ cd ..
 
 ### Configuration
 
-Edit `.env` file:
+Copy `.env.example` to `.env`, then edit `.env` with your provider settings:
+
+```bash
+cp .env.example .env
+```
 
 **Option A: Ollama (Free, Local)**
 ```bash
@@ -274,7 +278,6 @@ Interactive API docs available at http://localhost:8000/docs
 - [Integration Guide](docs/INTEGRATION_ARCHITECTURE.md) - How components integrate
 - [Web Setup Guide](docs/WEB_SETUP.md) - Web UI setup instructions
 - [Quick Start Guide](docs/QUICKSTART.md) - Quick start with examples
-- [Unique Features](UNIQUE_FEATURES.md) - Custom enhancements and innovations
 
 ## 🔬 Technical Details
 

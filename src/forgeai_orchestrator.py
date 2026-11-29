@@ -180,20 +180,25 @@ class ForgeAIOrchestrator:
             )
             scorecard = self.judge.score(eval_results)
 
+            if iteration_logs and iteration_logs[-1].iteration_num == iteration:
+                iteration_logs[-1].score_after = scorecard.overall_score
+                iteration_logs[-1].failures_after = scorecard.failed
+
             print(f"  Score: {scorecard.overall_score:.2%} ({scorecard.passed}/{scorecard.total_cases} passed)")
 
             # Save scorecard
             self._save_artifact(output_dir / f"scorecard_iter{iteration}.json", scorecard)
 
-            # If last iteration or score is excellent, break
-            if iteration >= iteration_limit or scorecard.overall_score >= 0.95:
+            # A full build always runs at least one critic-optimizer round.
+            if iteration >= iteration_limit or (
+                iteration > 0 and scorecard.overall_score >= 0.95
+            ):
                 break
 
             # Optimize
             print(f"  Optimizing...")
             current_agent, iter_log = self.optimizer.optimize(current_agent, eval_results, scorecard)
             iter_log.iteration_num = iteration + 1
-            iter_log.score_after = scorecard.overall_score  # Will be updated on next iteration
             iteration_logs.append(iter_log)
 
             self._save_artifact(output_dir / f"agent_iter{iteration + 1}.json", current_agent)

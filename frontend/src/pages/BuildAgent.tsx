@@ -220,6 +220,7 @@ export default function BuildAgent() {
             const formData = new FormData()
             formData.append('brief', brief.trim())
             formData.append('interactive', 'false')
+            formData.append('fast_mode', 'true')
             uploadedFiles.forEach((file) => formData.append('files', file))
             return axios.post('/api/build/upload', formData)
           })()
@@ -235,6 +236,7 @@ export default function BuildAgent() {
                     ...(websiteUrl.trim() ? { website_url: websiteUrl.trim() } : {}),
                   }),
             interactive: false,
+            fast_mode: true,
           })
 
       setBuildId(response.data.build_id)
