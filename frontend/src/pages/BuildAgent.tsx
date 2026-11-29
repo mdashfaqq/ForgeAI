@@ -12,7 +12,7 @@ import {
   Sparkles,
   UploadCloud,
   XCircle,
-  Zap,
+  ShieldCheck,
 } from 'lucide-react'
 import axios from 'axios'
 
@@ -46,6 +46,7 @@ interface PersistedBuildState {
   buildStatus: BuildStatus | null
   isBuilding: boolean
   buildError: string | null
+  fastMode: boolean
 }
 
 const BUILD_STATE_KEY = 'forgeai.buildState'
@@ -60,6 +61,7 @@ function readBuildState(): PersistedBuildState {
     buildStatus: null,
     isBuilding: false,
     buildError: null,
+    fastMode: true,  // Default to Fast Mode for demos
   }
 
   try {
@@ -100,7 +102,7 @@ const examples = [
   {
     label: 'HR policy assistant',
     brief:
-      'I need an assistant that answers HR policy questions for shore staff. It should help employees understand their leave entitlements, benefits, work hours, and general HR policies. It should be professional and helpful.',
+      'I need an assistant that answers HR policy questions for shore staff. The assistant should help employees understand their leave entitlements and general leave policies. It should be professional and helpful in tone and refuse questions about personal advice or legal opinions.',
     folder: 'data/demo1/docs',
   },
   {
@@ -110,6 +112,20 @@ const examples = [
     folder: 'data/demo2/docs',
   },
 ]
+
+function needsIntakeClarification(text: string): boolean {
+  const genericWords = new Set([
+    'a', 'an', 'agent', 'assistant', 'based', 'build', 'chat', 'chatbot',
+    'company', 'create', 'document', 'documents', 'for', 'from', 'help', 'hr',
+    'make', 'of', 'on', 'please', 'policy', 'policies', 'provided', 'source',
+    'the', 'with',
+  ])
+  const specificWords = text
+    .toLowerCase()
+    .match(/[a-z0-9]+/g)
+    ?.filter((word) => !genericWords.has(word)) ?? []
+  return specificWords.length < 2
+}
 
 export default function BuildAgent() {
   const [initialState] = useState(readBuildState)
@@ -123,6 +139,7 @@ export default function BuildAgent() {
   const [buildStatus, setBuildStatus] = useState<BuildStatus | null>(initialState.buildStatus)
   const [isBuilding, setIsBuilding] = useState(initialState.isBuilding)
   const [buildError, setBuildError] = useState<string | null>(initialState.buildError)
+  const [fastMode, setFastMode] = useState(initialState.fastMode)
 
   useEffect(() => {
     try {
@@ -135,11 +152,12 @@ export default function BuildAgent() {
         buildStatus,
         isBuilding,
         buildError,
+        fastMode,
       } satisfies PersistedBuildState))
     } catch (error) {
       console.error('Could not save build state:', error)
     }
-  }, [brief, documentFolder, sourceType, websiteUrl, buildId, buildStatus, isBuilding, buildError])
+  }, [brief, documentFolder, sourceType, websiteUrl, buildId, buildStatus, isBuilding, buildError, fastMode])
 
   useEffect(() => {
     if (!buildId || !isBuilding) return
@@ -204,6 +222,22 @@ export default function BuildAgent() {
             : uploadedFiles.length > 0
     if (!brief.trim() || !hasSource || isBuilding) return
 
+    let buildBrief = brief.trim()
+    const clarifyingQuestions: { question: string; answer: string }[] = []
+    if (needsIntakeClarification(buildBrief)) {
+      const question = 'Which specific topics or tasks should this agent handle?'
+      const answer = window.prompt(
+        question,
+      )
+      if (answer === null) return
+      if (!answer.trim()) {
+        setBuildError('Please answer the intake question or add specific topics to the brief.')
+        return
+      }
+      clarifyingQuestions.push({ question, answer: answer.trim() })
+      buildBrief += `\n\nRequester clarification: ${answer.trim()}`
+    }
+
     setBuildId(null)
     setIsBuilding(true)
     setBuildError(null)
@@ -211,21 +245,22 @@ export default function BuildAgent() {
       status: 'pending',
       progress: 0,
       current_stage: 'Sending build request',
-      fast_mode: true,
+      fast_mode: fastMode,
     })
 
     try {
       const response = sourceType === 'upload'
         ? await (() => {
             const formData = new FormData()
-            formData.append('brief', brief.trim())
+            formData.append('brief', buildBrief)
             formData.append('interactive', 'false')
-            formData.append('fast_mode', 'true')
+            formData.append('fast_mode', String(fastMode))
+            formData.append('clarifying_questions', JSON.stringify(clarifyingQuestions))
             uploadedFiles.forEach((file) => formData.append('files', file))
             return axios.post('/api/build/upload', formData)
           })()
         : await axios.post('/api/build', {
-            brief: brief.trim(),
+            brief: buildBrief,
             source_type: sourceType,
             ...(sourceType === 'folder'
               ? { document_folder: documentFolder.trim() }
@@ -236,7 +271,8 @@ export default function BuildAgent() {
                     ...(websiteUrl.trim() ? { website_url: websiteUrl.trim() } : {}),
                   }),
             interactive: false,
-            fast_mode: true,
+            fast_mode: fastMode,
+            clarifying_questions: clarifyingQuestions,
           })
 
       setBuildId(response.data.build_id)
@@ -447,6 +483,29 @@ export default function BuildAgent() {
             )}
           </div>
 
+          <div className="flex items-center gap-3 rounded-lg border border-white/[0.07] bg-white/[0.025] p-4">
+            <label htmlFor="fast-mode" className="flex items-center gap-3 cursor-pointer">
+              <input
+                id="fast-mode"
+                type="checkbox"
+                checked={fastMode}
+                onChange={(e) => setFastMode(e.target.checked)}
+                disabled={isBuilding}
+                className="h-4 w-4 rounded border-gray-600 bg-gray-700 text-blue-500 focus:ring-blue-500 focus:ring-offset-gray-900"
+              />
+              <div className="flex-1">
+                <span className="flex items-center gap-2 font-medium text-white">
+                  <Clock className="h-4 w-4 text-blue-400" />
+                  Fast Mode
+                  <span className="rounded-full bg-blue-950 px-2 py-0.5 text-xs text-blue-200">Demo</span>
+                </span>
+                <span className="mt-1 block text-sm text-gray-400">
+                  Quick preliminary build with 20 evaluation cases and no optimization reruns. Runtime depends on the configured model and machine.
+                </span>
+              </div>
+            </label>
+          </div>
+
           <div>
             <p className="input-label">Start with an example</p>
             <div className="flex flex-wrap gap-2">
@@ -472,13 +531,25 @@ export default function BuildAgent() {
           <div className="flex items-start gap-3 rounded-lg border border-gray-700 bg-gray-900/50 p-4">
             <span className="flex-1">
               <span className="flex items-center gap-2 font-medium text-white">
-                <Zap className="h-4 w-4 text-yellow-400" />
-                Fast Mode
-                <span className="rounded-full bg-blue-900 px-2 py-0.5 text-xs text-blue-200">Always on</span>
+                {fastMode ? (
+                  <>
+                    <Clock className="h-4 w-4 text-blue-400" />
+                    Fast Mode Build
+                    <span className="rounded-full bg-blue-950 px-2 py-0.5 text-xs text-blue-200">Quick demo</span>
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                    Full QA Build
+                    <span className="rounded-full bg-emerald-950 px-2 py-0.5 text-xs text-emerald-200">Review mode</span>
+                  </>
+                )}
               </span>
               <span className="mt-1 block text-sm text-gray-400">
-                Builds use a compact, source-grounded evaluation and skip slow optimization rounds.
-                Results are preliminary.
+                {fastMode
+                  ? 'Runs one preliminary evaluation pass on 20 representative cases, without optimization reruns. Suitable for demos and rapid iteration.'
+                  : 'Runs 20+ source-grounded tests against the generated agent, judges its real answers, and applies up to 3 targeted optimization rounds. Full builds can take several minutes.'
+                }
               </span>
             </span>
           </div>
@@ -497,7 +568,7 @@ export default function BuildAgent() {
               className="btn-primary flex flex-1 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isBuilding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-              {isBuilding ? 'Building...' : 'Build Agent'}
+              {isBuilding ? 'Building...' : fastMode ? 'Quick Build' : 'Full Build'}
             </button>
             {terminal && (
               <button onClick={resetBuild} className="btn-secondary flex items-center gap-2" title="Clear build result">

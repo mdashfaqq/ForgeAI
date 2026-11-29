@@ -22,9 +22,12 @@ class ChatRunner:
     _OVERVIEW_TERMS = {"company", "document", "hr", "information", "policy"}
     _STOP_WORDS = {
         "a", "an", "and", "are", "as", "at", "be", "can", "could", "do", "does",
-        "explain", "for", "from", "give", "help", "how", "i", "in", "is", "it", "me",
-        "of", "on", "please", "tell", "that", "the", "this", "to", "what", "my",
-        "when", "where", "which", "who", "with", "would", "you", "your",
+        "about", "briefly", "document", "documents", "explain", "for", "from", "give",
+        "help", "how", "i", "in", "information", "is", "it", "me", "of", "on",
+        "please", "say", "source", "sources", "tell", "that", "the", "this", "to",
+        "using", "what", "my", "summarize", "overview",
+        "when", "where", "which", "who", "with", "would", "you", "your", "company",
+        "hr", "policy",
     }
 
     def __init__(self, agent_definition: AgentDefinition, document_folder: str):
@@ -86,19 +89,26 @@ class ChatRunner:
         return self.embedding_client.embed_batch(texts)
 
     @classmethod
-    def _query_terms(cls, text: str) -> set[str]:
+    def _query_terms(cls, text: str, include_overview: bool = False) -> set[str]:
         """Return meaningful normalized terms for hybrid lexical retrieval."""
         terms = set()
         for token in re.findall(r"[a-z0-9]+", text.lower()):
             if token == "exaplin":
                 token = "explain"
-            if len(token) <= 1 or token in cls._STOP_WORDS:
+            if len(token) <= 1:
                 continue
             if len(token) > 4 and token.endswith("ies"):
                 token = token[:-3] + "y"
             elif len(token) > 3 and token.endswith("s") and not token.endswith("ss"):
                 token = token[:-1]
-            terms.add(token)
+            if (
+                len(token) > 1
+                and (
+                    token not in cls._STOP_WORDS
+                    or include_overview and token in cls._OVERVIEW_TERMS
+                )
+            ):
+                terms.add(token)
         return terms
 
     @classmethod
@@ -114,14 +124,73 @@ class ChatRunner:
             for term in chunk_terms
         )
 
+    def retrieve_batch(self, queries: list, top_k: Optional[int] = None) -> list:
+        """
+        Retrieve relevant chunks for a list of queries in one batched embedding
+        call instead of one embed() call per query.
+
+        Returns a list of retrieval-result lists (same length as queries).
+        """
+        top_k = top_k or self.agent.retrieval.top_k
+        if not self.chunks:
+            return [[] for _ in queries]
+
+        from sklearn.metrics.pairwise import cosine_similarity
+
+        # Batch-embed all queries in a single call.
+        query_embeddings = self.embedding_client.embed_batch(queries)
+
+        results = []
+        for query, q_embed in zip(queries, query_embeddings):
+            overview_terms = self._query_terms(query, include_overview=True)
+            if overview_terms and overview_terms <= self._OVERVIEW_TERMS:
+                sample_size = min(len(self.chunks), max(top_k, min(15, len(self.chunks))))
+                if sample_size == 1:
+                    indices = [0]
+                else:
+                    indices = [
+                        round(index * (len(self.chunks) - 1) / (sample_size - 1))
+                        for index in range(sample_size)
+                    ]
+                results.append([
+                    {"chunk": self.chunks[i], "similarity": 0.0, "lexical_score": 0.0}
+                    for i in indices
+                ])
+                continue
+
+            query_terms = self._query_terms(query)
+            similarities = cosine_similarity([q_embed], self.chunk_embeddings)[0]
+            ranked = []
+            for index, chunk in enumerate(self.chunks):
+                chunk_terms = self._query_terms(chunk["text"])
+                matched_terms = {
+                    term for term in query_terms
+                    if self._term_matches(term, chunk_terms)
+                }
+                lexical_score = len(matched_terms) / len(query_terms) if query_terms else 0.0
+                semantic_score = float(similarities[index])
+                if (
+                    lexical_score < 0.5
+                    and semantic_score < self.agent.retrieval.similarity_threshold
+                ):
+                    continue
+                ranked.append((
+                    0.65 * lexical_score + 0.35 * max(semantic_score, 0.0),
+                    {"chunk": chunk, "similarity": semantic_score, "lexical_score": lexical_score},
+                ))
+            ranked.sort(key=lambda r: r[0], reverse=True)
+            results.append([r for _, r in ranked[:top_k]])
+
+        return results
+
     def _retrieve(self, query: str, top_k: Optional[int] = None):
         """Retrieve relevant chunks using semantic ranking with lexical recall."""
         top_k = top_k or self.agent.retrieval.top_k
         if not self.chunks:
             return []
 
-        query_terms = self._query_terms(query)
-        if query_terms & self._OVERVIEW_TERMS and query_terms <= self._OVERVIEW_TERMS:
+        overview_terms = self._query_terms(query, include_overview=True)
+        if overview_terms and overview_terms <= self._OVERVIEW_TERMS:
             sample_size = min(len(self.chunks), max(top_k, min(15, len(self.chunks))))
             if sample_size == 1:
                 indices = [0]
@@ -139,6 +208,7 @@ class ChatRunner:
                 for index in indices
             ]
 
+        query_terms = self._query_terms(query)
         query_embedding = self.embedding_client.embed(query)
         from sklearn.metrics.pairwise import cosine_similarity
 
@@ -179,19 +249,30 @@ class ChatRunner:
         tool = registry.get(tool_type)
         return tool.execute(**kwargs)
 
-    def chat(self, query: str) -> str:
+    def retrieve_only(self, query: str):
+        """
+        Retrieve relevant chunks for a query without calling the LLM.
+
+        Returns the list of retrieved chunk dicts, or an empty list if nothing
+        was found.  Used by Fast Mode evaluation to avoid 20 serial LLM calls.
+        """
+        return self._retrieve(query)
+
+    def chat(self, query: str, _retrieved=None) -> str:
         """
         Process a user query and return agent response.
 
         Args:
             query: User's question
+            _retrieved: Optional pre-fetched retrieval results (skips a second
+                        retrieval call when the caller already has them).
 
         Returns:
             Agent's response
         """
         # Refuse rather than letting the model fall back to unsupported
         # general knowledge when retrieval finds no source evidence.
-        retrieved = self._retrieve(query)
+        retrieved = _retrieved if _retrieved is not None else self._retrieve(query)
         if not retrieved:
             return (
                 "I couldn't find information about that in the selected source documents. "

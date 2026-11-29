@@ -1,0 +1,38 @@
+{
+  "name": "i_need_an_assistant_that_assistant",
+  "description": "Answers source-grounded questions about ship spare parts, availability, supplier prices, shipping.",
+  "system_prompt": "You are a professional assistant for procurement officers. Answer only about: ship spare parts, availability, supplier prices, shipping. Use only the provided source documents. Cite the document name for factual answers. If the documents do not support an answer, state that the information is not available. Do not provide personal advice or legal opinions.",
+  "retrieval": {
+    "chunk_size": 512,
+    "chunk_overlap": 50,
+    "embedding_model": "all-MiniLM-L6-v2",
+    "top_k": 5,
+    "similarity_threshold": 0.7,
+    "rerank": false
+  },
+  "tools": [
+    "csv_lookup",
+    "calculator"
+  ],
+  "output_contract": {
+    "format": "text",
+    "structure": null,
+    "constraints": [
+      "Be concise",
+      "Cite source document names",
+      "Refuse unsupported questions"
+    ],
+    "include_sources": true,
+    "include_confidence": false
+  },
+  "metadata": {
+    "fast_mode": true,
+    "generation_method": "deterministic",
+    "source_documents": [
+      "parts_catalog.csv",
+      "pricing_policy.txt",
+      "suppliers.txt"
+    ]
+  },
+  "version": "1.0.0"
+}

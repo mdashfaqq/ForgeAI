@@ -17,12 +17,14 @@ You are building an AI agent that will answer questions based on a provided set 
 
 ## Your Task
 Analyze the brief and document summary. Then ask AT MOST 5 clarifying questions to understand the requirements better.
+If the brief does not name specific answerable subjects, ask at least one clarifying question about which topics the requester wants covered. Use the document titles and headings to offer concrete choices.
 
 Each question should:
 - Be specific and focused
 - Help clarify scope, audience, or edge cases
 - Not be answerable from the documents alone
 - Be relevant to building an effective agent
+- Never use source descriptions such as "provided documents", "the document", or "company policies" as answerable topics. Identify the actual subjects in the documents instead.
 
 After asking questions, wait for answers. Once you have enough information (or reached 5 questions), generate a structured requirements document.
 

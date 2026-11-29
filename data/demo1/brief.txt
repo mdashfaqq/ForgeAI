@@ -1,1 +1,1 @@
-I need an assistant that answers HR policy questions for shore staff. The assistant should help employees understand their leave entitlements, benefits, work hours, and general HR policies. It should be professional and helpful in tone.
+I need an assistant that answers HR policy questions for shore staff. The assistant should help employees understand their leave entitlements and general leave policies. It should be professional and helpful in tone and refuse questions about personal advice or legal opinions.

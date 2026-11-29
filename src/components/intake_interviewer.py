@@ -9,6 +9,7 @@ from ..core.base import ComponentBase
 from ..core.models import Brief, RequirementsDocument, DocumentInfo
 from ..core.llm_client import get_llm_client
 from ..core.document_parser import DocumentParserImpl
+from ..core.topic_utils import derive_document_topics
 
 
 class IntakeInterviewer(ComponentBase):
@@ -20,7 +21,12 @@ class IntakeInterviewer(ComponentBase):
         self.llm = get_llm_client()
         self.parser = DocumentParserImpl()
 
-    def execute(self, brief: Brief, interactive: bool = True) -> RequirementsDocument:
+    def execute(
+        self,
+        brief: Brief,
+        interactive: bool = True,
+        clarifying_questions: Optional[List[Dict[str, str]]] = None,
+    ) -> RequirementsDocument:
         """
         Execute intake interview.
 
@@ -41,13 +47,34 @@ class IntakeInterviewer(ComponentBase):
             brief=brief.text,
             document_summary=document_summary
         )
+        for item in clarifying_questions or []:
+            prompt += (
+                f"\n\nRequester clarification question: {item['question']}"
+                f"\nRequester answer: {item['answer']}"
+            )
 
         if interactive:
             # Interactive mode: ask questions
-            requirements = self._conduct_interview(prompt, brief)
+            requirements = self._conduct_interview(prompt, brief, documents)
         else:
             # Non-interactive: generate directly from brief
             requirements = self._generate_requirements(prompt)
+
+        if not requirements.must_answer_topics:
+            requirements.must_answer_topics = derive_document_topics(
+                [document.path for document in documents],
+                self.parser,
+            )
+        if not requirements.must_answer_topics:
+            raise ValueError(
+                "Intake could not identify answerable topics from the brief or "
+                "document titles/headings. Clarify the requested topics or provide "
+                "documents with descriptive headings."
+            )
+        if clarifying_questions:
+            requirements.clarifying_questions = (
+                clarifying_questions + requirements.clarifying_questions
+            )
 
         return requirements
 
@@ -79,6 +106,16 @@ class IntakeInterviewer(ComponentBase):
             summary += f"- {doc.path} ({doc.type}, {doc.size_bytes} bytes)\n"
             if doc.key_topics:
                 summary += f"  Key topics: {', '.join(doc.key_topics[:5])}\n"
+            try:
+                headings = self.parser.extract_headings(
+                    self.parser.extract_text(doc.path),
+                    limit=8,
+                )
+            except Exception as error:
+                print(f"Warning: Could not inspect headings in {doc.path}: {error}")
+            else:
+                if headings:
+                    summary += f"  Headings: {', '.join(headings)}\n"
 
         return summary
 
@@ -88,18 +125,41 @@ class IntakeInterviewer(ComponentBase):
         with open(prompt_path, 'r', encoding='utf-8') as f:
             return f.read()
 
-    def _conduct_interview(self, prompt: str, brief: Brief) -> RequirementsDocument:
+    def _conduct_interview(
+        self,
+        prompt: str,
+        brief: Brief,
+        documents: List[DocumentInfo],
+    ) -> RequirementsDocument:
         """Conduct interactive interview."""
         clarifying_questions = []
 
-        for i in range(self.max_questions):
+        if self.max_questions > 0 and self._brief_is_vague(brief.text):
+            suggestions = derive_document_topics(
+                [document.path for document in documents],
+                self.parser,
+                limit=6,
+            )
+            if suggestions:
+                question = (
+                    "Which topics should the agent cover? The source documents suggest "
+                    f"{', '.join(suggestions)}. Should it cover all of these, or only some?"
+                )
+            else:
+                question = "Which specific topics or tasks should the agent handle?"
+            print(f"\nQuestion 1/{self.max_questions}: {question}")
+            answer = input("Your answer: ")
+            clarifying_questions.append({"question": question, "answer": answer})
+            prompt += f"\n\nQ: {question}\nA: {answer}"
+
+        for i in range(len(clarifying_questions), self.max_questions):
             # Get LLM response
             response = self.llm.generate(prompt + "\n\nYour response:")
 
             # Check if it's a question or final requirements
             if self._is_final_requirements(response):
                 # Parse and return
-                return self._parse_requirements(response)
+                return self._parse_requirements(response, clarifying_questions)
 
             # It's a question - ask user
             question = self._extract_question(response)
@@ -117,7 +177,21 @@ class IntakeInterviewer(ComponentBase):
         # After max questions, generate final requirements
         final_prompt = prompt + "\n\nPlease generate the final requirements document now."
         response = self.llm.generate(final_prompt)
-        return self._parse_requirements(response)
+        return self._parse_requirements(response, clarifying_questions)
+
+    @staticmethod
+    def _brief_is_vague(brief: str) -> bool:
+        generic_words = {
+            "a", "an", "agent", "assistant", "based", "build", "create",
+            "chat", "chatbot", "company", "document", "documents", "for",
+            "from", "help", "hr", "make", "of", "on", "please", "policy",
+            "policies", "provided", "source", "the", "with",
+        }
+        specific_words = [
+            word for word in brief.lower().split()
+            if word.strip(".,!?;:()[]{}\"'") not in generic_words
+        ]
+        return len(specific_words) < 2
 
     def _generate_requirements(self, prompt: str) -> RequirementsDocument:
         """Generate requirements without interaction."""
@@ -143,7 +217,11 @@ class IntakeInterviewer(ComponentBase):
             response = response.split("{")[0].strip()
         return response.strip()
 
-    def _parse_requirements(self, response: str) -> RequirementsDocument:
+    def _parse_requirements(
+        self,
+        response: str,
+        clarifying_questions: Optional[List[Dict[str, str]]] = None,
+    ) -> RequirementsDocument:
         """Parse requirements from LLM response."""
         import json
 
@@ -159,4 +237,6 @@ class IntakeInterviewer(ComponentBase):
         json_str = response[start:end]
 
         data = json.loads(json_str)
+        if clarifying_questions is not None:
+            data["clarifying_questions"] = clarifying_questions
         return RequirementsDocument(**data)

@@ -63,12 +63,12 @@ class ToolRegistry:
         return self._tools.copy()
 
     def get_applicable_tools(self, requirements: RequirementsDocument) -> List[ToolType]:
-        """Get tools applicable to requirements."""
-        applicable = []
-        for tool_type, tool in self._tools.items():
-            if tool.is_applicable(requirements):
-                applicable.append(tool_type)
-        return applicable
+        """Return only tools explicitly requested by intake and registered."""
+        return [
+            tool_type
+            for tool_type in requirements.tool_needs
+            if tool_type in self._tools
+        ]
 
     def list_tools(self) -> List[Dict]:
         """List all tools with their schemas."""

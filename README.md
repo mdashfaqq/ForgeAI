@@ -18,16 +18,21 @@ ForgeAI demonstrates sophisticated orchestration under uncertainty. Every stage 
 
 ## ✨ Key Features
 
-### Core Pipeline (All 9 Requirements Met)
+### Core Pipeline
 - ✅ **Intake Interviewer** - Interactive requirements gathering (max 5 questions)
 - ✅ **Groundability Guard** - Prevents hallucination by checking document coverage
 - ✅ **Agent Generator** - Creates complete agent definitions with all components
-- ✅ **Eval Generator** - Auto-generates 20+ diverse test cases from documents
-- ✅ **Judge** - Multi-judge evaluation with bias mitigation (3 independent judges)
+- ✅ **Eval Generator** - Generates 20+ document-grounded cases (12 answerable, 4 refusal, 4 edge minimum)
+- ✅ **Judge** - Evaluates live agent responses with multi-judge scoring and deterministic refusal/source checks
 - ✅ **Critic-Optimizer Loop** - Targeted fixes, max 3 iterations, detailed logging
 - ✅ **Honest Reporting** - Scorecards, iteration logs, failure analysis
 - ✅ **Runnable Product** - Generic chat runner for any generated agent
-- ✅ **Two Full Demonstrations** - HR Policy + Ship-Spares procurement demos
+- ✅ **Two Demonstrations** - HR Policy + Ship-Spares procurement demos and saved run artifacts
+
+The web UI defaults to Fast Mode for demos: it runs one evaluation pass over 20
+representative source-grounded cases, uses deterministic fact/citation checks, and
+skips optimization reruns. The result is preliminary. Full QA runs the complete
+20+ case evaluation set with LLM judging and up to three targeted optimization rounds.
 
 ### Unique Enhancements
 - 🎨 **Modern Web UI** - React + TypeScript + Tailwind CSS frontend
@@ -131,6 +136,10 @@ npm run dev
 python main.py --brief-file data/demo1/brief.txt --documents data/demo1/docs --interactive
 ```
 
+Full QA is the default in the CLI and API. The web UI defaults to Fast Mode for
+demos; the API can also request it with `fast_mode: true`. Fast Mode is a
+preliminary report and should not be used as the final release decision.
+
 ## 📖 Usage Examples
 
 ### Example 1: HR Policy Assistant
@@ -147,11 +156,9 @@ benefits, work hours, and general HR policies.
 - `benefits_policy.txt` - Health insurance, retirement, EAP
 - `work_hours_policy.txt` - Standard hours, overtime, flexible work
 
-**Result:**
-- Agent with 85% accuracy
-- Handles 20 test cases
-- Confidence: Medium
-- Clear source citations
+**Result:** A generated agent definition, document-grounded evaluation cases,
+per-iteration scorecards, optimization logs, and a final quality report are saved
+under `demo_runs/hr_policy/`.
 
 ### Example 2: Ship-Spares Procurement
 
@@ -168,11 +175,9 @@ total costs including shipping.
 - `suppliers.txt` - 5 suppliers with terms
 - `pricing_policy.txt` - Bulk discounts, shipping rules
 
-**Result:**
-- Agent with 78% accuracy
-- Uses CSV lookup and calculator tools
-- Handles complex procurement queries
-- Cost calculation automation
+**Result:** A generated procurement agent definition with CSV lookup and calculator
+tools, document-grounded evaluation cases, per-iteration scorecards, optimization
+logs, and a final quality report are saved under `demo_runs/ship_spares/`.
 
 ## 🎥 Demo Video
 

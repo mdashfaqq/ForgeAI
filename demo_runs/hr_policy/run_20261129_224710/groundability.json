@@ -1,0 +1,26 @@
+{
+  "is_groundable": true,
+  "coverage_score": 1.0,
+  "gap_analysis": [
+    {
+      "topic": "leave policies",
+      "coverage": "100%",
+      "gap": "",
+      "severity": "low"
+    },
+    {
+      "topic": "benefits",
+      "coverage": "100%",
+      "gap": "",
+      "severity": "low"
+    },
+    {
+      "topic": "work hours",
+      "coverage": "100%",
+      "gap": "",
+      "severity": "low"
+    }
+  ],
+  "unsupported_topics": [],
+  "recommendation": "proceed - Required topics are supported by the provided documents"
+}

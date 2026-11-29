@@ -1,0 +1,34 @@
+{
+  "is_groundable": true,
+  "coverage_score": 0.75,
+  "gap_analysis": [
+    {
+      "topic": "ship spare parts",
+      "coverage": "100%",
+      "gap": "",
+      "severity": "low"
+    },
+    {
+      "topic": "availability",
+      "coverage": "0%",
+      "gap": "No direct source match found",
+      "severity": "high"
+    },
+    {
+      "topic": "supplier prices",
+      "coverage": "100%",
+      "gap": "",
+      "severity": "low"
+    },
+    {
+      "topic": "shipping",
+      "coverage": "100%",
+      "gap": "",
+      "severity": "low"
+    }
+  ],
+  "unsupported_topics": [
+    "availability"
+  ],
+  "recommendation": "proceed - Required topics are supported by the provided documents"
+}

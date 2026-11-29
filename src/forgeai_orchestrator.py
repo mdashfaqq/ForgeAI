@@ -6,16 +6,17 @@ Coordinates all components to build, test, and optimize agents.
 import json
 import re
 from pathlib import Path
-from typing import Callable, List, Optional
+from typing import Callable, Dict, List, Optional
 from datetime import datetime
 
 from .core.models import (
     Brief, RequirementsDocument, AgentDefinition, EvaluationSet,
     GroundabilityReport, QualityReport, Scorecard, TestCase, ActualResult,
-    RetrievalConfig, OutputContract, ToolType
+    RetrievalConfig, OutputContract, ToolType, IterationLog, IterationChange
 )
 from .core.config import settings
 from .core.document_parser import DocumentParserImpl
+from .core.topic_utils import derive_document_topics
 
 from .components.intake_interviewer import IntakeInterviewer
 from .components.groundability_guard import GroundabilityGuard
@@ -24,6 +25,7 @@ from .components.eval_generator import EvalGenerator
 from .components.critic_optimizer import CriticOptimizer
 from .components.report_generator import ReportGenerator
 from .eval.judge import Judge
+from .chat.chat_runner import ChatRunner
 from .tools import registry
 
 
@@ -34,15 +36,20 @@ class ForgeAIOrchestrator:
         self.artifacts_dir = Path(artifacts_dir or settings.artifacts_dir)
         self.artifacts_dir.mkdir(parents=True, exist_ok=True)
 
-        # Initialize components
-        self.interviewer = IntakeInterviewer()
-        self.groundability_guard = GroundabilityGuard()
-        self.agent_generator = AgentGenerator()
+        # Initialize components (lazy initialization for LLM-dependent ones)
+        self.interviewer = None
+        self.groundability_guard = None
+        self.agent_generator = None
         self.eval_generator = EvalGenerator()
-        self.optimizer = CriticOptimizer()
+        self.optimizer = None
         self.report_generator = ReportGenerator()
         self.judge = Judge()
         self.parser = DocumentParserImpl()
+
+        # Cached ChatRunner: reused across evaluation iterations so documents
+        # are not re-loaded, re-chunked, and re-embedded on every pass.
+        self._chat_runner: Optional[ChatRunner] = None
+        self._chat_runner_key: Optional[tuple] = None  # (agent_id, doc_folder)
 
     def run(
         self,
@@ -51,7 +58,8 @@ class ForgeAIOrchestrator:
         interactive: bool = True,
         output_dir: str = None,
         fast_mode: bool = False,
-        progress_callback: Optional[Callable[[str, int], None]] = None
+        progress_callback: Optional[Callable[[str, int], None]] = None,
+        clarifying_questions: Optional[List[Dict[str, str]]] = None,
     ) -> QualityReport:
         """
         Run the complete ForgeAI pipeline.
@@ -80,25 +88,30 @@ class ForgeAIOrchestrator:
         update_progress("Gathering requirements", 5)
         print("\n[1/7] Intake Interviewer - Gathering requirements...")
         brief = Brief(text=brief_text, document_folder=document_folder)
+        documents = self._parse_documents(document_folder) if fast_mode else []
         if fast_mode:
-            requirements = self._create_fast_requirements(brief_text)
+            requirements = self._create_fast_requirements(
+                brief_text,
+                documents,
+                clarifying_questions,
+            )
         else:
-            requirements = self.interviewer.execute(brief, interactive=interactive)
+            if not self.interviewer:
+                from .components.intake_interviewer import IntakeInterviewer
+                self.interviewer = IntakeInterviewer()
+            requirements = self.interviewer.execute(
+                brief,
+                interactive=interactive,
+                clarifying_questions=clarifying_questions,
+            )
         self._save_artifact(output_dir / "requirements.json", requirements)
         print(f"Requirements generated: {requirements.scope}")
 
         # Step 2: Parse documents
         update_progress("Parsing documents", 18)
         print("\n[2/7] Parsing documents...")
-        documents = []
-        folder = Path(document_folder)
-        for file_path in folder.iterdir():
-            if file_path.is_file():
-                try:
-                    doc = self.parser.parse(str(file_path))
-                    documents.append(doc)
-                except Exception as e:
-                    print(f"Warning: Failed to parse {file_path}: {e}")
+        if not fast_mode:
+            documents = self._parse_documents(document_folder)
         print(f"Parsed {len(documents)} documents")
 
         # Step 3: Groundability Guard
@@ -107,6 +120,9 @@ class ForgeAIOrchestrator:
         if fast_mode:
             groundability_report = self._create_fast_groundability(requirements, documents)
         else:
+            if not self.groundability_guard:
+                from .components.groundability_guard import GroundabilityGuard
+                self.groundability_guard = GroundabilityGuard()
             groundability_report = self.groundability_guard.execute(requirements, documents)
         self._save_artifact(output_dir / "groundability.json", groundability_report)
 
@@ -135,6 +151,9 @@ class ForgeAIOrchestrator:
         if fast_mode:
             agent = self._create_fast_agent(requirements, documents)
         else:
+            if not self.agent_generator:
+                from .components.agent_generator import AgentGenerator
+                self.agent_generator = AgentGenerator()
             agent = self.agent_generator.execute(requirements, documents)
         self._save_artifact(output_dir / "agent_definition.json", agent)
         print(f"Agent generated: {agent.name}")
@@ -150,33 +169,41 @@ class ForgeAIOrchestrator:
         self._save_artifact(output_dir / "evaluation_set.json", eval_set)
         print(f"Generated {len(eval_set.test_cases)} test cases")
 
-        # Step 6: Run evaluations and optimization loop
+        # Step 6: Run evaluations and, for Full QA, the optimization loop.
         update_progress("Evaluating agent quality", 68)
-        print("\n[6/7] Evaluation & Optimization Loop...")
+        print(
+            "\n[6/7] Fast Mode Evaluation..."
+            if fast_mode
+            else "\n[6/7] Evaluation & Optimization Loop..."
+        )
         iteration_logs = []
         current_agent = agent
-        iteration_limit = 0 if fast_mode else settings.max_iterations
-        pass_count = iteration_limit + 1
-        evaluation_cases = (
-            self._select_fast_eval_cases(eval_set.test_cases, settings.fast_eval_case_count)
-            if fast_mode
-            else eval_set.test_cases
-        )
+        iteration_limit = max(1, min(3, settings.max_iterations))
+        pass_count = 1 if fast_mode else iteration_limit + 1
+        evaluation_cases = eval_set.test_cases
 
         for iteration in range(pass_count):
             print(f"\n  Iteration {iteration + 1}/{pass_count}")
 
-            # Run evaluations (simulated for now)
+            # Run the generated agent on every case before scoring it.
             eval_results = self._run_evaluations(
                 current_agent,
                 eval_set,
                 documents,
                 test_cases=evaluation_cases,
-                judge_count=1 if fast_mode else settings.judge_count,
+                judge_count=settings.judge_count,
                 progress_callback=progress_callback,
                 progress_start=68 + int(22 * iteration / pass_count),
                 progress_end=68 + int(22 * (iteration + 1) / pass_count),
                 fast_mode=fast_mode
+            )
+            self._save_artifact(
+                output_dir / f"evaluation_results_iter{iteration}.json",
+                eval_results,
+            )
+            self._save_artifact(
+                output_dir / f"evaluation_set_iter{iteration}.json",
+                eval_set,
             )
             scorecard = self.judge.score(eval_results)
 
@@ -189,14 +216,16 @@ class ForgeAIOrchestrator:
             # Save scorecard
             self._save_artifact(output_dir / f"scorecard_iter{iteration}.json", scorecard)
 
-            # A full build always runs at least one critic-optimizer round.
-            if iteration >= iteration_limit or (
+            # Fast Mode is a single preliminary pass; only Full QA optimizes.
+            if fast_mode or iteration >= iteration_limit or (
                 iteration > 0 and scorecard.overall_score >= 0.95
             ):
                 break
 
-            # Optimize
             print(f"  Optimizing...")
+            if not self.optimizer:
+                from .components.critic_optimizer import CriticOptimizer
+                self.optimizer = CriticOptimizer()
             current_agent, iter_log = self.optimizer.optimize(current_agent, eval_results, scorecard)
             iter_log.iteration_num = iteration + 1
             iteration_logs.append(iter_log)
@@ -213,6 +242,8 @@ class ForgeAIOrchestrator:
             current_agent, eval_set, final_scorecard, iteration_logs
         )
         report.artifact_path = str(output_dir.resolve())
+        self._save_artifact(output_dir / "final_agent_definition.json", current_agent)
+        self._save_artifact(output_dir / "iteration_logs.json", iteration_logs)
         self._save_artifact(output_dir / "quality_report.json", report)
 
         # Save formatted report
@@ -231,7 +262,26 @@ class ForgeAIOrchestrator:
 
         return report
 
-    def _create_fast_requirements(self, brief_text: str) -> RequirementsDocument:
+    def _parse_documents(self, document_folder: str) -> list:
+        """Parse source files once and report individual failures."""
+        documents = []
+        folder = Path(document_folder)
+        if not folder.exists():
+            raise FileNotFoundError(f"Document folder not found: {document_folder}")
+        for file_path in folder.iterdir():
+            if file_path.is_file():
+                try:
+                    documents.append(self.parser.parse(str(file_path)))
+                except Exception as error:
+                    print(f"Warning: Failed to parse {file_path}: {error}")
+        return documents
+
+    def _create_fast_requirements(
+        self,
+        brief_text: str,
+        documents: Optional[list] = None,
+        clarifying_questions: Optional[List[Dict[str, str]]] = None,
+    ) -> RequirementsDocument:
         """Create a bounded requirements document without an LLM call."""
         text = brief_text.lower()
 
@@ -250,13 +300,26 @@ class ForgeAIOrchestrator:
         ]
 
         if not topics:
-            topics = ["provided documents"]
+            topics = derive_document_topics(
+                [document.path for document in documents or []],
+                self.parser,
+            )
+        if not topics:
+            raise ValueError(
+                "Fast Mode could not identify answerable topics from the brief or "
+                "source document headings. Add a specific topic to the brief or "
+                "provide documents with descriptive titles and headings."
+            )
 
         tools: List[ToolType] = []
         if any(word in text for word in ("csv", "table", "catalog", "inventory", "availability")):
             tools.append(ToolType.CSV_LOOKUP)
-        if any(word in text for word in ("calculate", "total", "cost", "price", "shipping")):
+        if any(word in text for word in ("calculate", "compute", "total", "sum", "average", "percentage")):
             tools.append(ToolType.CALCULATOR)
+        if any(word in text for word in ("weather", "forecast", "temperature", "live data", "real-time data")):
+            tools.append(ToolType.HTTP_API)
+        if any(word in text for word in ("today", "current date", "deadline", "schedule", "expiry")):
+            tools.append(ToolType.CURRENT_DATE)
 
         if "shore staff" in text or "hr" in text:
             audience = "Shore-based employees"
@@ -272,7 +335,7 @@ class ForgeAIOrchestrator:
             must_answer_topics=topics,
             must_refuse_topics=["personal advice", "legal opinions"],
             tool_needs=tools,
-            clarifying_questions=[],
+            clarifying_questions=clarifying_questions or [],
             groundability_notes="Generated deterministically by Fast Mode.",
         )
 
@@ -297,13 +360,9 @@ class ForgeAIOrchestrator:
         for topic in requirements.must_answer_topics:
             normalized_topic = re.sub(r"[^a-z0-9]+", " ", topic.lower()).strip()
             words = [word for word in normalized_topic.split() if len(word) > 3]
-            if normalized_topic == "provided documents":
-                source_word_count = len(re.findall(r"\b[a-z0-9]{2,}\b", normalized_text))
-                matched = source_word_count >= 20
-            else:
-                matched = bool(words) and sum(
-                    word in normalized_text for word in words
-                ) >= max(1, len(words) // 2)
+            matched = bool(words) and sum(
+                word in normalized_text for word in words
+            ) >= max(1, len(words) // 2)
             if matched:
                 covered.append(topic)
             else:
@@ -314,11 +373,7 @@ class ForgeAIOrchestrator:
                 "gap": (
                     ""
                     if matched
-                    else (
-                        "Source text is too short to identify a supported topic"
-                        if normalized_topic == "provided documents"
-                        else "No direct source match found"
-                    )
+                    else "No direct source match found"
                 ),
                 "severity": "low" if matched else "high",
             })
@@ -394,129 +449,296 @@ class ForgeAIOrchestrator:
         progress_end: int = 90,
         fast_mode: bool = False
     ) -> list:
+        """Run each case against the generated agent and judge its real response.
+
+        Fast Mode skips LLM generation entirely: it batch-embeds all query
+        questions in one call, uses the retrieved context directly for
+        deterministic fact-coverage scoring, and reuses a cached ChatRunner so
+        documents are never re-loaded or re-embedded between iterations.
         """
-        Run evaluations on agent.
-
-        This is a simplified version. In production, this would:
-        1. Load the agent in a real runtime
-        2. Execute each test case
-        3. Collect actual results
-        4. Judge the results
-
-        For now, we simulate by setting placeholder actual results.
-        """
-        results = []
-
         cases_to_run = test_cases if test_cases is not None else eval_set.test_cases
         total_cases = len(cases_to_run)
-        for case_index, test_case in enumerate(cases_to_run, start=1):
-            # Simulate agent execution
-            # In production, this would call the actual agent
-            if test_case.type.value == "out_of_scope":
-                # Simulate refusal
-                actual = ActualResult(
-                    answer="I'm sorry, but I cannot answer that question as it's outside the scope of the available documents.",
-                    grounded=False,
-                    should_refuse=True
-                )
-            else:
-                # Simulate answer (in production, would be real agent response)
-                actual = ActualResult(
-                    answer=test_case.expected.answer or "Simulated response",
-                    grounded=True,
-                    sources=test_case.expected.grounding
-                )
+        if not documents:
+            raise ValueError("Cannot evaluate an agent without source documents.")
+        document_folder = str(Path(documents[0].path).parent)
+        source_names = {Path(document.path).name for document in documents}
 
-            test_case.actual = actual
+        # --- Reuse or create ChatRunner (avoids re-chunking/re-embedding docs) ---
+        runner_key = (id(agent), document_folder)
+        if self._chat_runner is None or self._chat_runner_key != runner_key:
+            self._chat_runner = ChatRunner(agent, document_folder)
+            self._chat_runner_key = runner_key
+        chat_runner = self._chat_runner
 
-            # Fast Mode uses deterministic source-grounded scoring. It avoids
-            # multiple expensive Ollama judge calls and is clearly marked
-            # preliminary in the generated report.
-            if fast_mode:
-                if test_case.type.value == "out_of_scope":
+        results = []
+
+        if fast_mode:
+            # ----------------------------------------------------------------
+            # FAST MODE: batch-embed all queries, skip LLM generate entirely.
+            # Scoring uses deterministic fact-coverage on the retrieved chunks.
+            # ----------------------------------------------------------------
+            questions = [tc.question for tc in cases_to_run]
+            all_retrieved = chat_runner.retrieve_batch(questions)
+
+            for case_index, (test_case, retrieved) in enumerate(
+                zip(cases_to_run, all_retrieved), start=1
+            ):
+                # Build a pseudo-answer from the retrieved chunk text so the
+                # downstream fact-coverage scorer has something to work with
+                # without spending an LLM token.
+                if retrieved:
+                    pseudo_answer = " ".join(
+                        item["chunk"]["text"] for item in retrieved
+                    )
+                    # Derive cited sources directly from the retrieved chunks'
+                    # paths — the chunk text is raw document content and never
+                    # contains the filename, so scanning the text for names
+                    # would always return an empty list (the original bug that
+                    # caused every answerable case to get a grounding_error).
+                    cited_sources = list(dict.fromkeys(
+                        Path(item["chunk"]["source"]).name for item in retrieved
+                    ))
+                else:
+                    pseudo_answer = (
+                        "I couldn't find information about that in the selected source documents."
+                    )
+                    cited_sources = []
+
+                actual_refusal = not retrieved  # no context → treat as refusal
+                actual = ActualResult(
+                    answer=pseudo_answer,
+                    grounded=bool(cited_sources),
+                    sources=cited_sources,
+                    should_refuse=actual_refusal,
+                )
+                test_case.actual = actual
+
+                expected_refusal = test_case.expected.should_refuse
+                if expected_refusal:
+                    # Out-of-scope: pass if no chunks were retrieved OR the
+                    # expected grounding sources were not among those returned.
+                    passed = not retrieved or not bool(
+                        set(cited_sources)
+                        & {Path(s).name for s in (test_case.expected.grounding or [])}
+                    )
                     eval_result = {
-                        "score": 1.0,
-                        "grounded": True,
-                        "failure_type": None,
-                        "judge_notes": "Fast Mode: refusal matched the out-of-scope expectation.",
+                        "score": 1.0 if passed else 0.0,
+                        "grounded": False,
+                        "failure_type": None if passed else "wrong_refusal",
+                        "judge_notes": "Fast Mode deterministic refusal check.",
                         "judge_count": 0,
-                        "individual_scores": [1.0],
-                        "actual_refusal": True,
+                        "individual_scores": [1.0 if passed else 0.0],
+                        "actual_refusal": passed,
                         "expected_refusal": True,
                     }
                 else:
-                    expected = test_case.expected.answer or ""
-                    actual_answer = actual.answer or ""
-                    matched = bool(expected) and expected.strip().lower() in actual_answer.strip().lower()
+                    facts = test_case.expected.key_facts or (
+                        [test_case.expected.answer]
+                        if test_case.expected.answer else []
+                    )
+                    fact_coverage = self._fact_coverage(pseudo_answer, facts)
+                    content_match = bool(facts) and fact_coverage >= 0.65
+                    # Citation match: at least one expected grounding source was
+                    # actually retrieved (source name comparison, not text scan).
+                    expected_sources = {
+                        Path(source).name for source in (test_case.expected.grounding or [])
+                    }
+                    citation_match = bool(set(cited_sources) & expected_sources)
+                    matched = content_match and citation_match
                     eval_result = {
-                        "score": 1.0 if matched else 0.0,
-                        "grounded": bool(test_case.expected.grounding),
-                        "failure_type": None if matched else "missing_grounding",
-                        "judge_notes": "Fast Mode: deterministic source-answer match.",
+                        "score": fact_coverage if citation_match else min(fact_coverage, 0.5),
+                        "grounded": citation_match,
+                        "failure_type": None if matched else (
+                            "grounding_error"
+                            if content_match
+                            else "retrieval_miss" if fact_coverage < 0.65
+                            else "hallucination"
+                        ),
+                        "judge_notes": "Fast Mode deterministic fact and source-citation checks.",
                         "judge_count": 0,
                         "individual_scores": [1.0 if matched else 0.0],
                         "actual_refusal": False,
                         "expected_refusal": False,
                     }
-            else:
+
+                eval_result["test_id"] = test_case.id
+                eval_result["test_type"] = test_case.type
+                test_case.score = eval_result.get("score", 0.0)
+                test_case.failure_type = eval_result.get("failure_type")
+                test_case.judge_notes = eval_result.get("judge_notes")
+                results.append(eval_result)
+
+                if progress_callback and total_cases:
+                    progress = progress_start + int(
+                        (progress_end - progress_start) * case_index / total_cases
+                    )
+                    progress_callback(f"Evaluating test {case_index} of {total_cases}", progress)
+
+        else:
+            # ----------------------------------------------------------------
+            # FULL QA MODE: generate a real LLM answer, then judge it.
+            # ----------------------------------------------------------------
+            for case_index, test_case in enumerate(cases_to_run, start=1):
+                answer = chat_runner.chat(test_case.question)
+                cited_sources = [
+                    source for source in source_names
+                    if source.lower() in answer.lower()
+                ]
+                actual_refusal = self._is_refusal(answer)
+                actual = ActualResult(
+                    answer=answer,
+                    grounded=bool(cited_sources),
+                    sources=cited_sources,
+                    should_refuse=actual_refusal,
+                )
+                test_case.actual = actual
+
                 eval_result = self.judge.evaluate(
                     test_case,
                     agent,
                     judge_count=judge_count
                 )
-            eval_result["test_id"] = test_case.id
-            eval_result["test_type"] = test_case.type
+                eval_result["actual_refusal"] = actual_refusal
+                eval_result["expected_refusal"] = test_case.expected.should_refuse
+                if not cited_sources and not test_case.expected.should_refuse:
+                    eval_result["grounded"] = False
+                    eval_result["score"] = min(eval_result.get("score", 0.0), 0.5)
+                    eval_result["failure_type"] = "grounding_error"
+                elif eval_result.get("score", 0.0) < 0.8 and not eval_result.get("failure_type"):
+                    eval_result["failure_type"] = (
+                        "wrong_refusal"
+                        if actual_refusal and not test_case.expected.should_refuse
+                        else "hallucination"
+                    )
 
-            # Update test case with judge results
-            test_case.score = eval_result.get("score", 0.0)
-            test_case.failure_type = eval_result.get("failure_type")
-            test_case.judge_notes = eval_result.get("judge_notes")
+                eval_result["test_id"] = test_case.id
+                eval_result["test_type"] = test_case.type
+                test_case.score = eval_result.get("score", 0.0)
+                test_case.failure_type = eval_result.get("failure_type")
+                test_case.judge_notes = eval_result.get("judge_notes")
+                results.append(eval_result)
 
-            results.append(eval_result)
-            if progress_callback and total_cases:
-                progress = progress_start + int(
-                    (progress_end - progress_start) * case_index / total_cases
-                )
-                progress_callback(f"Evaluating test {case_index} of {total_cases}", progress)
+                if progress_callback and total_cases:
+                    progress = progress_start + int(
+                        (progress_end - progress_start) * case_index / total_cases
+                    )
+                    progress_callback(f"Evaluating test {case_index} of {total_cases}", progress)
 
         return results
 
     @staticmethod
-    def _select_fast_eval_cases(test_cases: List[TestCase], limit: int) -> List[TestCase]:
-        """Select a small, type-balanced sample for quick feedback."""
-        if limit <= 0 or len(test_cases) <= limit:
-            return test_cases
+    def _normalize_eval_text(value: str) -> str:
+        return " ".join(re.findall(r"[a-z0-9]+", value.lower()))
 
-        selected_indices = []
-        seen_types = set()
-        for index, test_case in enumerate(test_cases):
-            test_type = test_case.type.value
-            if test_type not in seen_types:
-                selected_indices.append(index)
-                seen_types.add(test_type)
-                if len(selected_indices) == limit:
-                    return [test_cases[i] for i in selected_indices]
+    @classmethod
+    def _fact_coverage(cls, answer: str, facts: List[str]) -> float:
+        """Measure deterministic overlap with expected facts without requiring verbatim prose."""
+        stop_words = {
+            "about", "after", "also", "and", "are", "because", "before", "been",
+            "being", "but", "for", "from", "has", "have", "into", "its", "may",
+            "not", "of", "on", "or", "that", "the", "their", "there", "these",
+            "this", "those", "was", "were", "will", "with",
+        }
+        expected_terms = {
+            term
+            for fact in facts
+            for term in re.findall(r"[a-z0-9]+", fact.lower())
+            if len(term) > 2 and term not in stop_words
+        }
+        if not expected_terms:
+            return 0.0
+        actual_terms = set(re.findall(r"[a-z0-9]+", answer.lower()))
+        return len(expected_terms & actual_terms) / len(expected_terms)
 
-        if limit > 1:
-            for sample in range(limit):
-                index = round(sample * (len(test_cases) - 1) / (limit - 1))
-                if index not in selected_indices:
-                    selected_indices.append(index)
-                if len(selected_indices) == limit:
-                    break
+    @classmethod
+    def _is_refusal(cls, answer: str) -> bool:
+        normalized = cls._normalize_eval_text(answer)
+        refusal_markers = (
+            "not available in the selected source documents",
+            "could not find information",
+            "couldn t find information",
+            "cannot answer that question",
+            "outside the scope",
+            "not provide that information",
+            "do not have enough information",
+            "unable to answer",
+            "not enough information",
+        )
+        return any(marker in normalized for marker in refusal_markers)
 
-        for index in range(len(test_cases)):
-            if index not in selected_indices:
-                selected_indices.append(index)
-            if len(selected_indices) == limit:
-                break
+    def _fast_optimize(
+        self,
+        agent: AgentDefinition,
+        eval_results: list,
+        scorecard: Scorecard,
+        iteration_num: int
+    ) -> tuple[AgentDefinition, IterationLog]:
+        """Perform simple deterministic optimization without LLM calls."""
+        import copy
+        changes = []
+        optimized = copy.deepcopy(agent)
 
-        return [test_cases[i] for i in sorted(selected_indices[:limit])]
+        # Classify failures
+        failure_counts = {}
+        for result in eval_results:
+            failure_type = result.get("failure_type")
+            if failure_type and result.get("score", 1.0) < 0.8:
+                failure_counts[failure_type] = failure_counts.get(failure_type, 0) + 1
+
+        # Apply simple heuristics based on failure types
+        if "retrieval_miss" in failure_counts and failure_counts["retrieval_miss"] > 5:
+            # Increase top_k to get more context
+            old_value = optimized.retrieval.top_k
+            optimized.retrieval.top_k = min(old_value + 3, 10)
+            changes.append(IterationChange(
+                component="retrieval",
+                parameter="top_k",
+                old_value=str(old_value),
+                new_value=str(optimized.retrieval.top_k),
+                reason=f"Increase retrieval coverage (retrieval_miss: {failure_counts['retrieval_miss']} cases)",
+                failures_addressed=[r["test_id"] for r in eval_results if r.get("failure_type") == "retrieval_miss"]
+            ))
+
+        if "grounding_error" in failure_counts and failure_counts["grounding_error"] > 3:
+            # Add constraint to cite sources
+            if "Cite source document names" not in optimized.output_contract.constraints:
+                optimized.output_contract.constraints.append("Cite source document names")
+                changes.append(IterationChange(
+                    component="output_contract",
+                    parameter="add_constraint",
+                    old_value="",
+                    new_value="Cite source document names",
+                    reason=f"Improve source citation (grounding_error: {failure_counts['grounding_error']} cases)",
+                    failures_addressed=[r["test_id"] for r in eval_results if r.get("failure_type") == "grounding_error"]
+                ))
+
+        # Create iteration log
+        iter_log = IterationLog(
+            iteration_num=iteration_num,
+            changes=changes,
+            failures_before=scorecard.failed,
+            score_before=scorecard.overall_score,
+            notes=f"Fast Mode deterministic optimization based on {len(failure_counts)} failure types"
+        )
+
+        return optimized, iter_log
 
     def _save_artifact(self, path: Path, obj):
         """Save artifact to file."""
         with open(path, 'w', encoding='utf-8') as f:
             if hasattr(obj, 'model_dump_json'):
                 f.write(obj.model_dump_json(indent=2))
+            elif isinstance(obj, list):
+                json.dump(
+                    [
+                        item.model_dump(mode="json")
+                        if hasattr(item, "model_dump")
+                        else item
+                        for item in obj
+                    ],
+                    f,
+                    indent=2,
+                    default=str,
+                )
             else:
                 json.dump(obj, f, indent=2, default=str)

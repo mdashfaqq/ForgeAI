@@ -81,6 +81,33 @@ class DocumentParserImpl(DocumentParser):
 
         return [c for c in chunks if c]
 
+    @staticmethod
+    def extract_headings(text: str, limit: int = 30) -> List[str]:
+        """Extract concise headings from common plain-text and PDF layouts."""
+        headings = []
+        seen = set()
+        for line in text.splitlines():
+            candidate = re.sub(r"^\s*(?:[-*•]\s*)?(?:\d+(?:\.\d+)*[.)]?\s+)?", "", line).strip()
+            candidate = re.sub(r"\s+", " ", candidate)
+            words = candidate.split()
+            if not candidate or len(candidate) > 90 or len(words) > 10:
+                continue
+            numbered = re.match(r"^\s*(?:[-*•]\s*)?\d+(?:\.\d+)*[.)]?\s+", line)
+            is_heading = (
+                candidate.isupper()
+                or line.strip().endswith(":") and len(words) <= 6
+                or bool(numbered)
+            )
+            if not is_heading:
+                continue
+            normalized = candidate.lower()
+            if normalized not in seen:
+                seen.add(normalized)
+                headings.append(candidate)
+                if len(headings) >= limit:
+                    break
+        return headings
+
     def _get_pdf_page_count(self, file_path: str) -> int:
         """Get PDF page count."""
         try:

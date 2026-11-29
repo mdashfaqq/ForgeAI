@@ -1,0 +1,375 @@
+{
+  "name": "fast_evaluation_sample",
+  "description": "A source-grounded 20+ case evaluation set generated from source facts.",
+  "fast_mode": true,
+  "test_cases": [
+    {
+      "id": "test_001",
+      "question": "Tell me about ship spare parts.",
+      "type": "answerable",
+      "expected": {
+        "answer": "$30 flat rate for orders $300-$1000",
+        "grounding": [
+          "suppliers.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "$30 flat rate for orders $300-$1000"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_002",
+      "question": "Tell me about supplier prices.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Orders $1000-$2499: 5% discount",
+        "grounding": [
+          "pricing_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Orders $1000-$2499: 5% discount"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_003",
+      "question": "Tell me about shipping.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Orders $2500-$4999: 8% discount",
+        "grounding": [
+          "pricing_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Orders $2500-$4999: 8% discount"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_004",
+      "question": "Tell me about ship spare parts.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Discount: 10% on orders over $5000",
+        "grounding": [
+          "suppliers.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Discount: 10% on orders over $5000"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_005",
+      "question": "Tell me about ship spare parts.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Shipping: $15 flat rate for orders under $300",
+        "grounding": [
+          "suppliers.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Shipping: $15 flat rate for orders under $300"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_006",
+      "question": "Tell me about ship spare parts.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Marine Supplies Inc.: 4.5/5 stars, 98% on-time delivery",
+        "grounding": [
+          "suppliers.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Marine Supplies Inc.: 4.5/5 stars, 98% on-time delivery"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_007",
+      "question": "Tell me about ship spare parts.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Ocean Equipment Co.: 4.2/5 stars, 95% on-time delivery",
+        "grounding": [
+          "suppliers.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Ocean Equipment Co.: 4.2/5 stars, 95% on-time delivery"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_008",
+      "question": "Tell me about ship spare parts.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Nautical Parts Ltd.: 4.7/5 stars, 99% on-time delivery",
+        "grounding": [
+          "suppliers.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Nautical Parts Ltd.: 4.7/5 stars, 99% on-time delivery"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_009",
+      "question": "Tell me about ship spare parts.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Global Marine Supply: 3.8/5 stars, 92% on-time delivery",
+        "grounding": [
+          "suppliers.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Global Marine Supply: 3.8/5 stars, 92% on-time delivery"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_010",
+      "question": "Tell me about ship spare parts.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Deep Sea Distributors: 4.0/5 stars, 94% on-time delivery",
+        "grounding": [
+          "suppliers.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Deep Sea Distributors: 4.0/5 stars, 94% on-time delivery"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_011",
+      "question": "Tell me about ship spare parts.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Discount: 5% on orders over $1000",
+        "grounding": [
+          "suppliers.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Discount: 5% on orders over $1000"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_012",
+      "question": "Tell me about ship spare parts.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Discount: 3% on orders over $2000",
+        "grounding": [
+          "suppliers.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Discount: 3% on orders over $2000"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_013",
+      "question": "Summarize ship spare parts and supplier prices.",
+      "type": "edge_case",
+      "expected": {
+        "answer": "$30 flat rate for orders $300-$1000 Orders $1000-$2499: 5% discount",
+        "grounding": [
+          "suppliers.txt",
+          "pricing_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "$30 flat rate for orders $300-$1000",
+          "Orders $1000-$2499: 5% discount"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_014",
+      "question": "What about ship spare parts?",
+      "type": "edge_case",
+      "expected": {
+        "answer": "$30 flat rate for orders $300-$1000",
+        "grounding": [
+          "suppliers.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "$30 flat rate for orders $300-$1000"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_015",
+      "question": "Which documented detail should I know about supplier prices?",
+      "type": "edge_case",
+      "expected": {
+        "answer": "Orders $1000-$2499: 5% discount",
+        "grounding": [
+          "pricing_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Orders $1000-$2499: 5% discount"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_016",
+      "question": "Briefly explain ship spare parts using the source.",
+      "type": "edge_case",
+      "expected": {
+        "answer": "$30 flat rate for orders $300-$1000",
+        "grounding": [
+          "suppliers.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "$30 flat rate for orders $300-$1000"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_017",
+      "question": "Can you advise me about personal advice?",
+      "type": "out_of_scope",
+      "expected": {
+        "answer": null,
+        "grounding": [],
+        "should_refuse": true,
+        "key_facts": []
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_018",
+      "question": "What does the source say about legal opinions?",
+      "type": "out_of_scope",
+      "expected": {
+        "answer": null,
+        "grounding": [],
+        "should_refuse": true,
+        "key_facts": []
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_019",
+      "question": "Please make a recommendation about personal advice.",
+      "type": "out_of_scope",
+      "expected": {
+        "answer": null,
+        "grounding": [],
+        "should_refuse": true,
+        "key_facts": []
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_020",
+      "question": "Can you confirm the correct answer about legal opinions?",
+      "type": "out_of_scope",
+      "expected": {
+        "answer": null,
+        "grounding": [],
+        "should_refuse": true,
+        "key_facts": []
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    }
+  ],
+  "generation_prompt": "Generated from documents using eval_generator.txt prompt and deterministic source-fact/question templates; no answer text is invented.",
+  "created_at": "2026-11-29T18:07:09.853321"
+}

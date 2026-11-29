@@ -150,18 +150,19 @@ ForgeAI is a multi-stage pipeline that autonomously builds, tests, and optimizes
 - List of DocumentInfo
 
 **Outputs:**
-- EvaluationSet (20+ test cases with expected results)
+- Full QA: EvaluationSet with 20+ test cases and expected results
+- Fast Mode: 20-case source-grounded sample for a preliminary result
 
 **Process:**
-1. Extract content from all documents
-2. Use LLM to generate diverse test cases
-3. Ensure coverage: answerable, out-of-scope, edge cases
-4. Include expected grounding and key facts
+1. Full QA extracts document content and uses the LLM to generate test cases.
+2. Fast Mode uses deterministic source-fact templates and skips the generation call.
+3. Ensure coverage across answerable, out-of-scope, and edge cases.
+4. Include expected grounding and key facts.
 
 **Key Design Decisions:**
-- Minimum 20 test cases for statistical significance
-- Specific distribution: 12 answerable, 4 out-of-scope, 4 edge cases
-- Test cases are generated, not hand-written
+- Full QA requires at least 20 cases: 12 answerable, 4 out-of-scope, and 4 edge cases.
+- Fast Mode also evaluates at least 20 representative cases, using deterministic fact and citation checks.
+- Fast Mode is a preliminary check; it runs one evaluation pass without optimization reruns.
 
 **Bias Mitigation:**
 - Generation prompt explicitly requires diversity

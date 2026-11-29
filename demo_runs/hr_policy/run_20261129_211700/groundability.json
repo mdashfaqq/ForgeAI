@@ -1,0 +1,7 @@
+{
+  "is_groundable": true,
+  "coverage_score": 1.0,
+  "gap_analysis": [],
+  "unsupported_topics": [],
+  "recommendation": "proceed - All required topics are covered by the provided documents"
+}

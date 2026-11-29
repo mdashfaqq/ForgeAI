@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field, field_validator
 from typing import List, Dict, Optional, Any, Literal
 from enum import Enum
 from datetime import datetime
+from .topic_utils import is_meta_topic
 
 
 class FailureType(str, Enum):
@@ -59,6 +60,23 @@ class RequirementsDocument(BaseModel):
         None,
         description="Notes on document coverage"
     )
+
+    @field_validator("must_answer_topics", mode="before")
+    @classmethod
+    def remove_meta_topics(cls, value):
+        if not isinstance(value, list):
+            return value
+        return [
+            topic for topic in value
+            if not isinstance(topic, str) or not is_meta_topic(topic)
+        ]
+
+    @field_validator("clarifying_questions")
+    @classmethod
+    def limit_clarifying_questions(cls, value):
+        if len(value) > 5:
+            raise ValueError("Intake may include at most five clarifying questions.")
+        return value
 
     class Config:
         json_schema_extra = {
@@ -189,15 +207,15 @@ class EvaluationSet(BaseModel):
     description: str = Field(..., description="Description of what this set tests")
     fast_mode: bool = Field(
         default=False,
-        description="Whether this is a reduced, preliminary evaluation set"
+        description="Whether evaluation uses deterministic checks instead of LLM judges"
     )
     test_cases: List[TestCase] = Field(default_factory=list)
     generation_prompt: str = Field(..., description="Prompt used to generate this set")
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
     @field_validator('test_cases')
-    def validate_min_cases(cls, v, info):
-        minimum = 5 if info.data.get("fast_mode", False) else 20
+    def validate_min_cases(cls, v):
+        minimum = 20
         if len(v) < minimum:
             raise ValueError(f'Evaluation set must have at least {minimum} test cases')
         return v
@@ -254,7 +272,7 @@ class QualityReport(BaseModel):
         default_factory=list,
         description="Test case IDs that still fail"
     )
-    failure_analysis: Dict[str, str] = Field(
+    failure_analysis: Dict[str, Any] = Field(
         default_factory=dict,
         description="Analysis of why failures remain"
     )

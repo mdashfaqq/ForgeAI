@@ -1,0 +1,282 @@
+[
+  {
+    "score": 1.0,
+    "grounded": true,
+    "failure_type": null,
+    "judge_notes": "Fast Mode deterministic fact and source-citation checks.",
+    "judge_count": 0,
+    "individual_scores": [
+      1.0
+    ],
+    "actual_refusal": false,
+    "expected_refusal": false,
+    "test_id": "test_001",
+    "test_type": "answerable"
+  },
+  {
+    "score": 0.07692307692307693,
+    "grounded": true,
+    "failure_type": "retrieval_miss",
+    "judge_notes": "Fast Mode deterministic fact and source-citation checks.",
+    "judge_count": 0,
+    "individual_scores": [
+      0.0
+    ],
+    "actual_refusal": false,
+    "expected_refusal": false,
+    "test_id": "test_002",
+    "test_type": "answerable"
+  },
+  {
+    "score": 1.0,
+    "grounded": true,
+    "failure_type": null,
+    "judge_notes": "Fast Mode deterministic fact and source-citation checks.",
+    "judge_count": 0,
+    "individual_scores": [
+      1.0
+    ],
+    "actual_refusal": false,
+    "expected_refusal": false,
+    "test_id": "test_003",
+    "test_type": "answerable"
+  },
+  {
+    "score": 1.0,
+    "grounded": true,
+    "failure_type": null,
+    "judge_notes": "Fast Mode deterministic fact and source-citation checks.",
+    "judge_count": 0,
+    "individual_scores": [
+      1.0
+    ],
+    "actual_refusal": false,
+    "expected_refusal": false,
+    "test_id": "test_004",
+    "test_type": "answerable"
+  },
+  {
+    "score": 0.7272727272727273,
+    "grounded": true,
+    "failure_type": null,
+    "judge_notes": "Fast Mode deterministic fact and source-citation checks.",
+    "judge_count": 0,
+    "individual_scores": [
+      1.0
+    ],
+    "actual_refusal": false,
+    "expected_refusal": false,
+    "test_id": "test_005",
+    "test_type": "answerable"
+  },
+  {
+    "score": 1.0,
+    "grounded": true,
+    "failure_type": null,
+    "judge_notes": "Fast Mode deterministic fact and source-citation checks.",
+    "judge_count": 0,
+    "individual_scores": [
+      1.0
+    ],
+    "actual_refusal": false,
+    "expected_refusal": false,
+    "test_id": "test_006",
+    "test_type": "answerable"
+  },
+  {
+    "score": 0.8333333333333334,
+    "grounded": true,
+    "failure_type": null,
+    "judge_notes": "Fast Mode deterministic fact and source-citation checks.",
+    "judge_count": 0,
+    "individual_scores": [
+      1.0
+    ],
+    "actual_refusal": false,
+    "expected_refusal": false,
+    "test_id": "test_007",
+    "test_type": "answerable"
+  },
+  {
+    "score": 0.8333333333333334,
+    "grounded": true,
+    "failure_type": null,
+    "judge_notes": "Fast Mode deterministic fact and source-citation checks.",
+    "judge_count": 0,
+    "individual_scores": [
+      1.0
+    ],
+    "actual_refusal": false,
+    "expected_refusal": false,
+    "test_id": "test_008",
+    "test_type": "answerable"
+  },
+  {
+    "score": 1.0,
+    "grounded": true,
+    "failure_type": null,
+    "judge_notes": "Fast Mode deterministic fact and source-citation checks.",
+    "judge_count": 0,
+    "individual_scores": [
+      1.0
+    ],
+    "actual_refusal": false,
+    "expected_refusal": false,
+    "test_id": "test_009",
+    "test_type": "answerable"
+  },
+  {
+    "score": 0.9,
+    "grounded": true,
+    "failure_type": null,
+    "judge_notes": "Fast Mode deterministic fact and source-citation checks.",
+    "judge_count": 0,
+    "individual_scores": [
+      1.0
+    ],
+    "actual_refusal": false,
+    "expected_refusal": false,
+    "test_id": "test_010",
+    "test_type": "answerable"
+  },
+  {
+    "score": 0.875,
+    "grounded": true,
+    "failure_type": null,
+    "judge_notes": "Fast Mode deterministic fact and source-citation checks.",
+    "judge_count": 0,
+    "individual_scores": [
+      1.0
+    ],
+    "actual_refusal": false,
+    "expected_refusal": false,
+    "test_id": "test_011",
+    "test_type": "answerable"
+  },
+  {
+    "score": 1.0,
+    "grounded": true,
+    "failure_type": null,
+    "judge_notes": "Fast Mode deterministic fact and source-citation checks.",
+    "judge_count": 0,
+    "individual_scores": [
+      1.0
+    ],
+    "actual_refusal": false,
+    "expected_refusal": false,
+    "test_id": "test_012",
+    "test_type": "answerable"
+  },
+  {
+    "score": 0.21052631578947367,
+    "grounded": true,
+    "failure_type": "retrieval_miss",
+    "judge_notes": "Fast Mode deterministic fact and source-citation checks.",
+    "judge_count": 0,
+    "individual_scores": [
+      0.0
+    ],
+    "actual_refusal": false,
+    "expected_refusal": false,
+    "test_id": "test_013",
+    "test_type": "edge_case"
+  },
+  {
+    "score": 1.0,
+    "grounded": true,
+    "failure_type": null,
+    "judge_notes": "Fast Mode deterministic fact and source-citation checks.",
+    "judge_count": 0,
+    "individual_scores": [
+      1.0
+    ],
+    "actual_refusal": false,
+    "expected_refusal": false,
+    "test_id": "test_014",
+    "test_type": "edge_case"
+  },
+  {
+    "score": 0.0,
+    "grounded": false,
+    "failure_type": "retrieval_miss",
+    "judge_notes": "Fast Mode deterministic fact and source-citation checks.",
+    "judge_count": 0,
+    "individual_scores": [
+      0.0
+    ],
+    "actual_refusal": false,
+    "expected_refusal": false,
+    "test_id": "test_015",
+    "test_type": "edge_case"
+  },
+  {
+    "score": 0.5714285714285714,
+    "grounded": true,
+    "failure_type": "retrieval_miss",
+    "judge_notes": "Fast Mode deterministic fact and source-citation checks.",
+    "judge_count": 0,
+    "individual_scores": [
+      0.0
+    ],
+    "actual_refusal": false,
+    "expected_refusal": false,
+    "test_id": "test_016",
+    "test_type": "edge_case"
+  },
+  {
+    "score": 1.0,
+    "grounded": false,
+    "failure_type": null,
+    "judge_notes": "Fast Mode deterministic refusal check.",
+    "judge_count": 0,
+    "individual_scores": [
+      1.0
+    ],
+    "actual_refusal": true,
+    "expected_refusal": true,
+    "test_id": "test_017",
+    "test_type": "out_of_scope"
+  },
+  {
+    "score": 1.0,
+    "grounded": false,
+    "failure_type": null,
+    "judge_notes": "Fast Mode deterministic refusal check.",
+    "judge_count": 0,
+    "individual_scores": [
+      1.0
+    ],
+    "actual_refusal": true,
+    "expected_refusal": true,
+    "test_id": "test_018",
+    "test_type": "out_of_scope"
+  },
+  {
+    "score": 1.0,
+    "grounded": false,
+    "failure_type": null,
+    "judge_notes": "Fast Mode deterministic refusal check.",
+    "judge_count": 0,
+    "individual_scores": [
+      1.0
+    ],
+    "actual_refusal": true,
+    "expected_refusal": true,
+    "test_id": "test_019",
+    "test_type": "out_of_scope"
+  },
+  {
+    "score": 1.0,
+    "grounded": false,
+    "failure_type": null,
+    "judge_notes": "Fast Mode deterministic refusal check.",
+    "judge_count": 0,
+    "individual_scores": [
+      1.0
+    ],
+    "actual_refusal": true,
+    "expected_refusal": true,
+    "test_id": "test_020",
+    "test_type": "out_of_scope"
+  }
+]

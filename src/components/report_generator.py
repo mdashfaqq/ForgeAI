@@ -45,10 +45,15 @@ class ReportGenerator(ComponentBase):
 
         # Determine confidence level
         confidence_level = self._determine_confidence(scorecard, iteration_logs)
+        if evaluation_set.fast_mode and confidence_level == "high":
+            confidence_level = "medium"
 
         # Generate recommendations
         recommendations = self._generate_recommendations(
-            scorecard, failure_analysis, iteration_logs
+            scorecard,
+            failure_analysis,
+            iteration_logs,
+            evaluation_set.fast_mode,
         )
 
         # Create report
@@ -75,7 +80,7 @@ class ReportGenerator(ComponentBase):
         failures = []
 
         for test_case in evaluation_set.test_cases:
-            if test_case.score and test_case.score < 0.8:
+            if test_case.score is not None and test_case.score < 0.8:
                 failures.append(test_case.id)
 
         return failures
@@ -91,7 +96,7 @@ class ReportGenerator(ComponentBase):
 
         # Group failures by type
         for test_case in evaluation_set.test_cases:
-            if test_case.score and test_case.score < 0.8:
+            if test_case.score is not None and test_case.score < 0.8:
                 failure_type = test_case.failure_type or "unknown"
                 if failure_type not in analysis:
                     analysis[failure_type] = {
@@ -127,6 +132,8 @@ class ReportGenerator(ComponentBase):
         """Determine overall confidence level."""
         score = scorecard.overall_score
 
+        if scorecard.failed > 0 and score >= 0.9:
+            return "medium"
         if score >= 0.9:
             return "high"
         elif score >= 0.7:
@@ -140,7 +147,8 @@ class ReportGenerator(ComponentBase):
         self,
         scorecard: Scorecard,
         failure_analysis: dict,
-        iteration_logs: List[IterationLog]
+        iteration_logs: List[IterationLog],
+        fast_mode: bool = False,
     ) -> List[str]:
         """Generate recommendations for improvement."""
         recommendations = []
@@ -174,7 +182,18 @@ class ReportGenerator(ComponentBase):
 
         # If score is very high
         if scorecard.overall_score >= 0.95:
-            recommendations.append("Excellent performance. Agent is ready for production use.")
+            if scorecard.failed == 0:
+                recommendations.append("Excellent performance across the evaluated cases.")
+            else:
+                recommendations.append(
+                    f"{scorecard.failed} evaluation cases still fail; review them before deployment."
+                )
+
+        if fast_mode:
+            recommendations.append(
+                "Fast Mode uses deterministic checks; run a full build with LLM judging "
+                "before treating this score as a release decision."
+            )
 
         return recommendations if recommendations else ["Agent performs well. No major recommendations."]
 
@@ -213,6 +232,16 @@ class ReportGenerator(ComponentBase):
             lines.append(f"  Score: {log.score_before:.2%} -> {log.score_after:.2%}")
             lines.append(f"  Failures: {log.failures_before} -> {log.failures_after}")
             lines.append(f"  Changes: {len(log.changes)}")
+            for change in log.changes:
+                lines.append(
+                    f"    {change.component}.{change.parameter}: "
+                    f"{change.old_value!s} -> {change.new_value!s}"
+                )
+                lines.append(f"      Why: {change.reason}")
+                if change.failures_addressed:
+                    lines.append(
+                        f"      Failures addressed: {', '.join(change.failures_addressed)}"
+                    )
         lines.append("")
 
         # Failures
@@ -230,6 +259,7 @@ class ReportGenerator(ComponentBase):
         for failure_type, data in report.failure_analysis.items():
             lines.append(f"{failure_type}: {data['count']} cases")
             lines.append(f"  Reason: {data['reason']}")
+            lines.append(f"  Cases: {', '.join(data['test_cases'])}")
         lines.append("")
 
         # Confidence

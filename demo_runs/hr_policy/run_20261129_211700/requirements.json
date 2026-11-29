@@ -1,0 +1,29 @@
+{
+  "scope": "Answer HR policy questions for shore staff, including leave entitlements, benefits, work hours, and general HR policies.",
+  "audience": "Shore-based employees",
+  "tone": "Professional and helpful",
+  "must_answer_topics": [
+    "leave policies",
+    "benefits",
+    "work hours"
+  ],
+  "must_refuse_topics": [
+    "personal advice",
+    "legal opinions"
+  ],
+  "tool_needs": [
+    "csv_lookup",
+    "current_date"
+  ],
+  "clarifying_questions": [
+    {
+      "question": "Are there any specific HR policies or procedures that the agent should not answer?",
+      "answer": "No"
+    },
+    {
+      "question": "Are there any other topics or areas that the agent should be able to answer?",
+      "answer": "No"
+    }
+  ],
+  "groundability_notes": null
+}

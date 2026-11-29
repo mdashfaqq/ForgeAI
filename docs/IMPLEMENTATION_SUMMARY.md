@@ -173,8 +173,9 @@ ForgeAI has been fully implemented as a production-grade system that autonomousl
 
 ### 4. Eval Generator ✅
 - Auto-creates test set from documents
-- At least 20 cases (enforced in validation)
-- Distribution: answerable, out-of-scope, edge cases
+- Full QA: at least 20 cases, distributed across answerable, out-of-scope, and edge cases
+- Fast Mode: at least 20 representative cases with the required category distribution
+- Fast Mode uses one preliminary evaluation pass and skips optimization reruns
 - Expected grounding with source documents
 - Key facts for validation
 - Generation prompts committed

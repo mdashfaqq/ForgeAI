@@ -36,7 +36,7 @@ class Settings(BaseSettings):
 
     # Evaluation settings
     max_iterations: int = 3
-    fast_eval_case_count: int = 5
+    fast_eval_case_count: int = 20
     min_test_cases: int = 20
     judge_count: int = 3
     confidence_threshold: float = 0.7

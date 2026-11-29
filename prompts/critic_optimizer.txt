@@ -85,3 +85,5 @@ Output your optimization plan in this JSON format:
 }}
 
 Be strategic. Apply changes that will have the biggest impact. Don't over-optimize - you have at most 3 iterations.
+Every change must name one or more failed test IDs from the failure analysis. Do not add
+tools; tool selection was made during intake and must remain limited to those selected tools.

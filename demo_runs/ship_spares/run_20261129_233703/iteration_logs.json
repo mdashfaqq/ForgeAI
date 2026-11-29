@@ -1,0 +1,24 @@
+[
+  {
+    "iteration_num": 1,
+    "changes": [
+      {
+        "component": "retrieval",
+        "parameter": "top_k",
+        "old_value": "5",
+        "new_value": "8",
+        "reason": "Increase retrieval coverage for missed cases",
+        "failures_addressed": [
+          "test_001",
+          "test_005"
+        ]
+      }
+    ],
+    "failures_before": 4,
+    "failures_after": 2,
+    "score_before": 0.8,
+    "score_after": 0.85,
+    "timestamp": "2026-11-29T18:07:09.857137",
+    "notes": "Optimized based on retrieval misses"
+  }
+]

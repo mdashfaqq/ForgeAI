@@ -122,13 +122,24 @@ class OpenAIClient(LLMClient):
     def generate_structured(self, prompt: str, schema: Dict) -> Dict:
         """Generate structured output from prompt."""
         try:
+            json_prompt = f"""{prompt}
+
+Return one JSON object that satisfies this schema:
+{json.dumps(schema, indent=2)}
+"""
             response = self.client.chat.completions.create(
                 model=self.model,
-                messages=[{"role": "user", "content": prompt}],
+                messages=[{"role": "user", "content": json_prompt}],
                 response_format={"type": "json_object"},
-                **kwargs
+                temperature=0,
             )
-            return json.loads(response.choices[0].message.content)
+            content = response.choices[0].message.content
+            if not content:
+                raise ValueError("OpenAI returned an empty structured response.")
+            data = json.loads(content)
+            if not isinstance(data, dict):
+                raise ValueError("OpenAI structured response must be a JSON object.")
+            return data
         except Exception as e:
             raise Exception(f"OpenAI structured generation failed: {e}")
 

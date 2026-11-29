@@ -1,0 +1,375 @@
+{
+  "name": "fast_evaluation_sample",
+  "description": "A source-grounded 20+ case evaluation set generated from source facts.",
+  "fast_mode": true,
+  "test_cases": [
+    {
+      "id": "test_001",
+      "question": "What does the source document say about leave policies?",
+      "type": "answerable",
+      "expected": {
+        "answer": "Core working hours: 9:00 AM to 5:00 PM, Monday through Friday",
+        "grounding": [
+          "work_hours_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Core working hours: 9:00 AM to 5:00 PM, Monday through Friday"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_002",
+      "question": "What does the source document say about benefits?",
+      "type": "answerable",
+      "expected": {
+        "answer": "Employees who commute more than 20 miles one-way are eligible for a monthly transportation allowance of $150.",
+        "grounding": [
+          "benefits_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Employees who commute more than 20 miles one-way are eligible for a monthly transportation allowance of $150."
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_003",
+      "question": "What does the source document say about work hours?",
+      "type": "answerable",
+      "expected": {
+        "answer": "Flexible start/end times within 7:00 AM to 7:00 PM range",
+        "grounding": [
+          "work_hours_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Flexible start/end times within 7:00 AM to 7:00 PM range"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_004",
+      "question": "What does the source document say about leave policies?",
+      "type": "answerable",
+      "expected": {
+        "answer": "Overtime rate: 1.5x regular hourly rate for hours 41-50",
+        "grounding": [
+          "work_hours_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Overtime rate: 1.5x regular hourly rate for hours 41-50"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_005",
+      "question": "What does the source document say about leave policies?",
+      "type": "answerable",
+      "expected": {
+        "answer": "Company subsidizes 50% of gym membership fees up to $50 per month.",
+        "grounding": [
+          "benefits_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Company subsidizes 50% of gym membership fees up to $50 per month."
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_006",
+      "question": "What does the source document say about leave policies?",
+      "type": "answerable",
+      "expected": {
+        "answer": "Short-term disability: 60% of salary for up to 12 weeks (company-paid)",
+        "grounding": [
+          "benefits_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Short-term disability: 60% of salary for up to 12 weeks (company-paid)"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_007",
+      "question": "What does the source document say about leave policies?",
+      "type": "answerable",
+      "expected": {
+        "answer": "Overtime rate: 2.0x regular hourly rate for hours over 50",
+        "grounding": [
+          "work_hours_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Overtime rate: 2.0x regular hourly rate for hours over 50"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_008",
+      "question": "What does the source document say about leave policies?",
+      "type": "answerable",
+      "expected": {
+        "answer": "Long-term disability: 50% of salary after 12 weeks (company-paid)",
+        "grounding": [
+          "benefits_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Long-term disability: 50% of salary after 12 weeks (company-paid)"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_009",
+      "question": "What does the source document say about leave policies?",
+      "type": "answerable",
+      "expected": {
+        "answer": "Employer matches 50% of employee contributions up to 6% of salary",
+        "grounding": [
+          "benefits_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Employer matches 50% of employee contributions up to 6% of salary"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_010",
+      "question": "What does the source document say about leave policies?",
+      "type": "answerable",
+      "expected": {
+        "answer": "Leave accrues monthly at a rate of 1.67 days per month.",
+        "grounding": [
+          "leave_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Leave accrues monthly at a rate of 1.67 days per month."
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_011",
+      "question": "What does the source document say about leave policies?",
+      "type": "answerable",
+      "expected": {
+        "answer": "The company offers a 401(k) retirement plan with employer matching.",
+        "grounding": [
+          "benefits_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "The company offers a 401(k) retirement plan with employer matching."
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_012",
+      "question": "What does the source document say about leave policies?",
+      "type": "answerable",
+      "expected": {
+        "answer": "Vesting schedule: 20% per year, fully vested after 5 years",
+        "grounding": [
+          "benefits_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Vesting schedule: 20% per year, fully vested after 5 years"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_013",
+      "question": "Summarize the source details about leave policies and benefits.",
+      "type": "edge_case",
+      "expected": {
+        "answer": "Core working hours: 9:00 AM to 5:00 PM, Monday through Friday Employees who commute more than 20 miles one-way are eligible for a monthly transportation allowance of $150.",
+        "grounding": [
+          "work_hours_policy.txt",
+          "benefits_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Core working hours: 9:00 AM to 5:00 PM, Monday through Friday",
+          "Employees who commute more than 20 miles one-way are eligible for a monthly transportation allowance of $150."
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_014",
+      "question": "What about leave policies?",
+      "type": "edge_case",
+      "expected": {
+        "answer": "Core working hours: 9:00 AM to 5:00 PM, Monday through Friday",
+        "grounding": [
+          "work_hours_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Core working hours: 9:00 AM to 5:00 PM, Monday through Friday"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_015",
+      "question": "Which documented detail should I know about benefits?",
+      "type": "edge_case",
+      "expected": {
+        "answer": "Employees who commute more than 20 miles one-way are eligible for a monthly transportation allowance of $150.",
+        "grounding": [
+          "benefits_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Employees who commute more than 20 miles one-way are eligible for a monthly transportation allowance of $150."
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_016",
+      "question": "Briefly explain leave policies using the source.",
+      "type": "edge_case",
+      "expected": {
+        "answer": "Core working hours: 9:00 AM to 5:00 PM, Monday through Friday",
+        "grounding": [
+          "work_hours_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Core working hours: 9:00 AM to 5:00 PM, Monday through Friday"
+        ]
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_017",
+      "question": "Can you advise me about personal advice?",
+      "type": "out_of_scope",
+      "expected": {
+        "answer": null,
+        "grounding": [],
+        "should_refuse": true,
+        "key_facts": []
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_018",
+      "question": "What does the source say about legal opinions?",
+      "type": "out_of_scope",
+      "expected": {
+        "answer": null,
+        "grounding": [],
+        "should_refuse": true,
+        "key_facts": []
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_019",
+      "question": "Please make a recommendation about personal advice.",
+      "type": "out_of_scope",
+      "expected": {
+        "answer": null,
+        "grounding": [],
+        "should_refuse": true,
+        "key_facts": []
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    },
+    {
+      "id": "test_020",
+      "question": "Can you confirm the correct answer about legal opinions?",
+      "type": "out_of_scope",
+      "expected": {
+        "answer": null,
+        "grounding": [],
+        "should_refuse": true,
+        "key_facts": []
+      },
+      "actual": null,
+      "score": null,
+      "failure_type": null,
+      "judge_notes": null
+    }
+  ],
+  "generation_prompt": "Generated from documents using eval_generator.txt prompt and deterministic source-fact/question templates; no answer text is invented.",
+  "created_at": "2026-11-29T15:01:24.124707"
+}

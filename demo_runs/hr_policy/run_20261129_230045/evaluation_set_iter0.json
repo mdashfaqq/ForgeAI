@@ -1,0 +1,528 @@
+{
+  "name": "fast_evaluation_sample",
+  "description": "A source-grounded 20+ case evaluation set generated from source facts.",
+  "fast_mode": true,
+  "test_cases": [
+    {
+      "id": "test_001",
+      "question": "Tell me about leave policies.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Leave accrues monthly at a rate of 1.67 days per month.",
+        "grounding": [
+          "leave_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Leave accrues monthly at a rate of 1.67 days per month."
+        ]
+      },
+      "actual": {
+        "answer": "Here's an explanation of the leave policies in simple language:\n\n* Employees are entitled to 20 days of paid annual leave per year, which accrues monthly at a rate of 1.67 days per month. (Leave Policy)\n* Employees are entitled to 10 days of paid sick leave per year, which can be used for personal illness or medical appointments. (Leave Policy)\n* There are specific leave policies for parental leave:\n\t+ Maternity leave: 14 weeks paid leave for eligible employees\n\t+ Paternity leave: 2 weeks paid leave for eligible employees\n\t+ Adoption leave: 14 weeks paid leave for eligible employees\n\t+ Employees must provide at least 4 weeks' notice for parental leave. (Leave Policy)\n* Employees are entitled to 3 days of paid bereavement leave for immediate family members. (Leave Policy)\n* Employees may request unpaid leave for personal reasons, but this is subject to management approval and has a maximum duration of 3 months per year. (Leave Policy)\n* Employees are entitled to paid leave on all public holidays. If an employee is required to work on a public holiday, they will receive overtime pay at 1.5x the regular rate or compensatory time off. (Leave Policy)\n\nNote: The document does not provide a clear definition for certain terms such as \"immediate family\" or \"operational requirements\".\n\nSources: leave_policy.txt",
+        "grounded": true,
+        "sources": [
+          "leave_policy.txt"
+        ],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 1.0,
+      "failure_type": null,
+      "judge_notes": "Fast Mode deterministic fact and source-citation checks."
+    },
+    {
+      "id": "test_002",
+      "question": "Tell me about benefits.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Employees who commute more than 20 miles one-way are eligible for a monthly transportation allowance of $150.",
+        "grounding": [
+          "benefits_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Employees who commute more than 20 miles one-way are eligible for a monthly transportation allowance of $150."
+        ]
+      },
+      "actual": {
+        "answer": "Let's discuss the benefits policy for shore staff.\n\nThe company provides health insurance coverage, including:\n\n• Medical consultations\n• Hospitalization\n• Prescription drugs\n• Preventive care\n\nThe employee contributes 20% of the premium, while the company contributes 80% (Source: [benefits_policy.txt]). Dental and vision coverage are available as optional add-ons (Source: [benefits_policy.txt]).\n\nAdditionally, the company offers a 401(k) retirement plan with employer matching (Source: [benefits_policy.txt]).\n\nSources: benefits_policy.txt",
+        "grounded": true,
+        "sources": [
+          "benefits_policy.txt"
+        ],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 0.0,
+      "failure_type": "retrieval_miss",
+      "judge_notes": "Fast Mode deterministic fact and source-citation checks."
+    },
+    {
+      "id": "test_003",
+      "question": "Tell me about work hours.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Core working hours: 9:00 AM to 5:00 PM, Monday through Friday",
+        "grounding": [
+          "work_hours_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Core working hours: 9:00 AM to 5:00 PM, Monday through Friday"
+        ]
+      },
+      "actual": {
+        "answer": "Let's break down the work hours policy for shore-based employees:\n\n**Standard work hours:**\n\n* The standard work week is 40 hours.\n* The standard work day is 8 hours, excluding a 1-hour unpaid lunch break.\n* The core working hours are from 9:00 AM to 5:00 PM, Monday through Friday.\n\n**Flexible work arrangements:**\n\n* Employees can request flexible start/end times within a 7:00 AM to 7:00 PM range.\n* They can also request a compressed work week, where they work 4 days for 10 hours each.\n* Remote work is allowed for up to 2 days per week, depending on the role.\n\n**Overtime:**\n\n* Overtime is defined as working more than 40 hours per week.\n* Overtime rates are 1.5 times the regular hourly rate for hours 41-50, and 2.0 times the regular hourly rate for hours over 50.\n* All overtime must be pre-approved by the manager.\n\n**Time tracking:**\n\n* Employees must log their work hours daily through the company time tracking system.\n* Timesheets must be submitted by 5:00 PM every Friday.\n* Late timesheet submissions may result in delayed payroll processing.\n\n**Breaks:**\n\n* There are two 15-minute paid breaks per 8-hour shift.\n* There is one 1-hour unpaid break per 8-hour shift.\n* Breaks cannot be skipped to accumulate time for early departure.\n\n**On-call duty:**\n\n* Some roles may require on-call availability.\n* On-call compensation is $50 per day for stand-by fees, and $25 per hour for actual work performed while on-call.\n\n[According to [work_hours_policy.txt], there is no explicit definition of \"on-call compensation\" beyond the provided information.]\n\n**Public holidays:**\n\n* Employees are entitled to paid leave on all public holidays.\n* If an employee is required to work on a public holiday, they will receive overtime pay at 1.5x the regular rate or compensatory time off.\n\n[According to [leave_policy.txt], the document does not provide specific information on the duration of unpaid leave, only stating it is \"up to 3 months per year.\"]\n\n[According to [leave_policy.txt], there is no specific information on compensatory time off for working on public holidays.]\n\n**Employee assistance program:**\n\n* This program provides confidential counseling and support services for mental health, work-life balance, financial planning, and legal consultation.\n* It is free for all employees and immediate family members.\n\n[According to [benefits_policy.txt], the document does not provide specific information on the program's eligibility conditions.]\n\n**Transportation allowance:**\n\n* Employees who commute more than 20 miles one-way are eligible for a monthly transportation allowance of $150.\n\n[According to [benefits_policy.txt], the document does not provide specific information on the eligibility conditions for the transportation allowance.]\n\n**Gym membership:**\n\n* The company subsidizes 50% of gym membership fees up to $50 per month.\n\n[According to [benefits_policy.txt], the document does not provide specific information on the eligibility conditions for the gym membership subsidy.]\n\nIn summary, the work hours policy for shore-based employees includes standard hours, flexible arrangements, overtime, time tracking, breaks, on-call duty (with limited information), and benefits like transportation allowance and gym membership subsidy.\n\nSources: work_hours_policy.txt, leave_policy.txt, benefits_policy.txt",
+        "grounded": true,
+        "sources": [
+          "leave_policy.txt",
+          "work_hours_policy.txt",
+          "benefits_policy.txt"
+        ],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 1.0,
+      "failure_type": null,
+      "judge_notes": "Fast Mode deterministic fact and source-citation checks."
+    },
+    {
+      "id": "test_004",
+      "question": "Tell me about leave policies.",
+      "type": "answerable",
+      "expected": {
+        "answer": "If an employee is required to work on a public holiday, they will receive overtime pay at 1.5x the regular rate or compensatory time off.",
+        "grounding": [
+          "leave_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "If an employee is required to work on a public holiday, they will receive overtime pay at 1.5x the regular rate or compensatory time off."
+        ]
+      },
+      "actual": {
+        "answer": "Here's an overview of the leave policies:\n\n**Annual Leave:**\n\n* You're entitled to 20 days of paid annual leave per year.\n* Leave accrues at a rate of 1.67 days per month.\n* You must request annual leave at least 2 weeks in advance.\n* Manager approval is required, and leave is subject to operational requirements.\n\n**Sick Leave:**\n\n* You're entitled to 10 days of paid sick leave per year.\n* Sick leave is for personal illness or medical appointments.\n* You must provide a medical certificate if you're using sick leave for more than 3 consecutive days.\n* Unused sick leave doesn't carry over to the next year.\n\n**Parental Leave:**\n\n* Eligible employees get 14 weeks of paid maternity leave.\n* Eligible employees get 2 weeks of paid paternity leave.\n* Eligible employees get 14 weeks of paid adoption leave.\n* You must provide at least 4 weeks' notice for parental leave.\n\n**Bereavement Leave:**\n\n* You're entitled to 3 days of paid bereavement leave for immediate family members.\n* Immediate family includes spouse, children, parents, and siblings.\n* Additional leave may be granted at management discretion.\n\n**Unpaid Leave:**\n\n* You can request unpaid leave for personal reasons.\n* Unpaid leave requests must be submitted in writing.\n* The maximum duration of unpaid leave is 3 months per year.\n\n**Public Holidays:**\n\n* You're entitled to paid leave on all public holidays.\n* If you're required to work on a public holiday, you'll receive overtime pay or compensatory time off.\n\nNote: The documents do not provide information on the duration of unpaid leave, exceptions to parental leave, or the definition of \"immediate family\".\n\nSources: leave_policy.txt",
+        "grounded": true,
+        "sources": [
+          "leave_policy.txt"
+        ],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 0.7857142857142857,
+      "failure_type": null,
+      "judge_notes": "Fast Mode deterministic fact and source-citation checks."
+    },
+    {
+      "id": "test_005",
+      "question": "Tell me about leave policies.",
+      "type": "answerable",
+      "expected": {
+        "answer": "All shore-based employees are entitled to 20 days of paid annual leave per year.",
+        "grounding": [
+          "leave_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "All shore-based employees are entitled to 20 days of paid annual leave per year."
+        ]
+      },
+      "actual": {
+        "answer": "Here's a summary of the leave policies:\n\n* Annual leave: You're entitled to 20 days of paid leave per year, accrued monthly at 1.67 days per month. Request it at least 2 weeks in advance, and it's subject to manager approval based on operational needs.\n* Sick leave: You get 10 days of paid leave per year for personal illness or medical appointments. You need a medical certificate for more than 3 consecutive days. Unused sick leave doesn't carry over.\n* Parental leave: You're eligible for:\n\t+ Maternity leave: 14 weeks paid leave\n\t+ Paternity leave: 2 weeks paid leave\n\t+ Adoption leave: 14 weeks paid leave\n\t+ You need to provide at least 4 weeks' notice for parental leave.\n* Bereavement leave: You get 3 days of paid leave for immediate family members (spouse, children, parents, siblings). Your manager can grant additional leave at their discretion.\n* Unpaid leave: You can request unpaid leave for personal reasons, subject to manager approval. The maximum duration is 3 months per year.\n* Public holidays: You get paid leave on all public holidays, and if you're required to work on a holiday, you'll receive overtime pay or compensatory time off.\n\nPlease note that these policies are based on the provided source documents, and I've only paraphrased the information to make it easier to understand.\n\nSources: leave_policy.txt",
+        "grounded": true,
+        "sources": [
+          "leave_policy.txt"
+        ],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 0.8181818181818182,
+      "failure_type": null,
+      "judge_notes": "Fast Mode deterministic fact and source-citation checks."
+    },
+    {
+      "id": "test_006",
+      "question": "Tell me about leave policies.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Employees are entitled to 10 days of paid sick leave per year.",
+        "grounding": [
+          "leave_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Employees are entitled to 10 days of paid sick leave per year."
+        ]
+      },
+      "actual": {
+        "answer": "Let's break down the leave policies for shore-based employees:\n\n* Annual leave:\n\t+ You're entitled to 20 days of paid annual leave per year.\n\t+ Leave accrues at a rate of 1.67 days per month.\n\t+ You must request annual leave at least 2 weeks in advance.\n\t+ Manager approval is required, based on operational requirements.\n* Sick leave:\n\t+ You're entitled to 10 days of paid sick leave per year.\n\t+ Sick leave can be used for personal illness or medical appointments.\n\t+ You don't need a medical certificate for sick leave, but you do for leave exceeding 3 consecutive days.\n\t+ Unused sick leave doesn't carry over to the next year.\n* Parental leave:\n\t+ Eligible employees get 14 weeks of paid maternity leave.\n\t+ Eligible employees get 2 weeks of paid paternity leave.\n\t+ Eligible employees get 14 weeks of paid adoption leave.\n\t+ You must provide at least 4 weeks' notice for parental leave.\n* Bereavement leave:\n\t+ You're entitled to 3 days of paid bereavement leave for immediate family members.\n\t+ Immediate family includes spouse, children, parents, and siblings.\n\t+ Additional leave may be granted at management discretion.\n* Unpaid leave:\n\t+ You can request unpaid leave for personal reasons.\n\t+ Unpaid leave requests must be submitted in writing.\n\t+ Management approval is required.\n\t+ The maximum duration of unpaid leave is 3 months per year.\n* Public holidays:\n\t+ You're entitled to paid leave on all public holidays.\n\t+ If you're required to work on a public holiday, you'll receive overtime pay at 1.5x the regular rate or compensatory time off.\n\nThese are the main leave policies for shore-based employees. If you have any specific questions or concerns, feel free to ask!\n\nSources: leave_policy.txt",
+        "grounded": true,
+        "sources": [
+          "leave_policy.txt"
+        ],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 1.0,
+      "failure_type": null,
+      "judge_notes": "Fast Mode deterministic fact and source-citation checks."
+    },
+    {
+      "id": "test_007",
+      "question": "Tell me about leave policies.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Maternity leave: 14 weeks paid leave for eligible employees",
+        "grounding": [
+          "leave_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Maternity leave: 14 weeks paid leave for eligible employees"
+        ]
+      },
+      "actual": {
+        "answer": "Here's an explanation of the leave policies based on the provided source excerpts:\n\n**Annual Leave:**\n\n* All shore-based employees are entitled to 20 days of paid annual leave per year. (leave_policy.txt)\n* Leave accrues monthly at a rate of 1.67 days per month.\n* Employees must request annual leave at least 2 weeks in advance.\n\n**Sick Leave:**\n\n* Employees are entitled to 10 days of paid sick leave per year.\n* Sick leave can be used for personal illness or medical appointments. (leave_policy.txt)\n* Employees must provide a medical certificate for sick leave exceeding 3 consecutive days.\n* Unused sick leave does not carry over to the next year.\n\n**Parental Leave:**\n\n* Maternity leave: 14 weeks paid leave for eligible employees.\n* Paternity leave: 2 weeks paid leave for eligible employees.\n* Adoption leave: 14 weeks paid leave for eligible employees.\n* Employees must provide at least 4 weeks' notice for parental leave.\n\n**Bereavement Leave:**\n\n* Employees are entitled to 3 days of paid bereavement leave for immediate family members.\n* Immediate family includes spouse, children, parents, and siblings.\n* Additional leave may be granted at management discretion. (leave_policy.txt)\n\n**Unpaid Leave:**\n\n* Employees may request unpaid leave for personal reasons.\n* Unpaid leave requests must be submitted in writing and are subject to management approval.\n* The maximum duration of unpaid leave is 3 months per year. (leave_policy.txt)\n\n**Public Holidays:**\n\n* Employees are entitled to paid leave on all public holidays.\n* If an employee is required to work on a public holiday, they will receive overtime pay at 1.5x the regular rate or compensatory time off. (leave_policy.txt)\n\nThe selected documents do not provide information on specific leave policies for specific family members (e.g., grandparents, aunts, uncles) beyond immediate family members.\n\nSources: leave_policy.txt",
+        "grounded": true,
+        "sources": [
+          "leave_policy.txt"
+        ],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 1.0,
+      "failure_type": null,
+      "judge_notes": "Fast Mode deterministic fact and source-citation checks."
+    },
+    {
+      "id": "test_008",
+      "question": "Tell me about leave policies.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Adoption leave: 14 weeks paid leave for eligible employees",
+        "grounding": [
+          "leave_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Adoption leave: 14 weeks paid leave for eligible employees"
+        ]
+      },
+      "actual": {
+        "answer": "Leave Policies:\n\n* Annual Leave:\n  - 20 days of paid annual leave per year\n  - 1.67 days accrue per month\n  - Request must be made at least 2 weeks in advance\n  - Manager approval required based on operational requirements\n  - Document: [leave_policy.txt]\n* Sick Leave:\n  - 10 days of paid sick leave per year\n  - Can be used for personal illness or medical appointments\n  - Medical certificate required for sick leave exceeding 3 consecutive days\n  - Unused sick leave does not carry over\n  - Document: [leave_policy.txt]\n* Parental Leave:\n  - 14 weeks paid leave for maternity\n  - 2 weeks paid leave for paternity\n  - 14 weeks paid leave for adoption\n  - Must provide at least 4 weeks' notice\n  - Document: [leave_policy.txt]\n* Bereavement Leave:\n  - 3 days of paid bereavement leave for immediate family members\n  - Immediate family includes spouse, children, parents, and siblings\n  - Additional leave may be granted at management discretion\n  - Document: [leave_policy.txt]\n* Unpaid Leave:\n  - May request unpaid leave for personal reasons\n  - Request must be submitted in writing\n  - Subject to management approval\n  - Maximum duration of unpaid leave is 3 months per year\n  - Document: [leave_policy.txt]\n* Public Holidays:\n  - Entitled to paid leave on all public holidays\n  - Will receive overtime pay if required to work on a public holiday\n  - Document: [leave_policy.txt]\n\nPlease note that the selected documents do not provide information on unpaid leave duration for part-time or other specific employee categories, as the document only states the maximum duration of unpaid leave is 3 months per year, without specifying the applicability to all employees.\n\nSources: leave_policy.txt",
+        "grounded": true,
+        "sources": [
+          "leave_policy.txt"
+        ],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 0.8333333333333334,
+      "failure_type": null,
+      "judge_notes": "Fast Mode deterministic fact and source-citation checks."
+    },
+    {
+      "id": "test_009",
+      "question": "Tell me about leave policies.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Employees are entitled to 3 days of paid bereavement leave for immediate family members.",
+        "grounding": [
+          "leave_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Employees are entitled to 3 days of paid bereavement leave for immediate family members."
+        ]
+      },
+      "actual": {
+        "answer": "Here's a summary of the leave policies:\n\n* **Annual Leave:**\n\t+ Employees are entitled to 20 days of paid annual leave per year.\n\t+ Leave accrues monthly at a rate of 1.67 days per month.\n\t+ Employees must request annual leave at least 2 weeks in advance.\n\t+ Leave requests are subject to manager approval based on operational requirements. (From [leave_policy.txt])\n* **Sick Leave:**\n\t+ Employees are entitled to 10 days of paid sick leave per year.\n\t+ Sick leave can be used for personal illness or medical appointments.\n\t+ Employees must provide a medical certificate for sick leave exceeding 3 consecutive days.\n\t+ Unused sick leave does not carry over to the next year. (From [leave_policy.txt])\n* **Parental Leave:**\n\t+ Maternity leave: 14 weeks paid leave for eligible employees.\n\t+ Paternity leave: 2 weeks paid leave for eligible employees.\n\t+ Adoption leave: 14 weeks paid leave for eligible employees.\n\t+ Employees must provide at least 4 weeks' notice for parental leave. (From [leave_policy.txt])\n* **Bereavement Leave:**\n\t+ Employees are entitled to 3 days of paid bereavement leave for immediate family members.\n\t+ Immediate family includes spouse, children, parents, and siblings.\n\t+ Additional leave may be granted at management discretion. (From [leave_policy.txt])\n* **Unpaid Leave:**\n\t+ Employees may request unpaid leave for personal reasons.\n\t+ Unpaid leave requests must be submitted in writing and are subject to management approval.\n\t+ The maximum duration of unpaid leave is 3 months per year. (From [leave_policy.txt])\n* **Public Holidays:**\n\t+ Employees are entitled to paid leave on all public holidays.\n\t+ If an employee is required to work on a public holiday, they will receive overtime pay at 1.5x the regular rate or compensatory time off. (From [leave_policy.txt])\n\nNote: The document does not provide a comprehensive explanation of leave policies, but rather outlines specific leave types and their requirements.\n\nSources: leave_policy.txt",
+        "grounded": true,
+        "sources": [
+          "leave_policy.txt"
+        ],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 1.0,
+      "failure_type": null,
+      "judge_notes": "Fast Mode deterministic fact and source-citation checks."
+    },
+    {
+      "id": "test_010",
+      "question": "Tell me about leave policies.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Employees must provide a medical certificate for sick leave exceeding 3 consecutive days.",
+        "grounding": [
+          "leave_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Employees must provide a medical certificate for sick leave exceeding 3 consecutive days."
+        ]
+      },
+      "actual": {
+        "answer": "Here's an explanation of the leave policies:\n\n**Annual Leave:**\n* You're entitled to 20 days of paid annual leave per year.\n* Leave accrues monthly at a rate of 1.67 days per month.\n* You need to request annual leave at least 2 weeks in advance.\n* Your manager will approve or deny your request based on operational requirements.\n\nSource: [leave_policy.txt]\n\n**Sick Leave:**\n* You're entitled to 10 days of paid sick leave per year.\n* Sick leave can be used for personal illness or medical appointments.\n* You need a medical certificate for sick leave exceeding 3 consecutive days.\n* Unused sick leave does not carry over to the next year.\n\nSource: [leave_policy.txt]\n\n**Parental Leave:**\n* You're entitled to:\n\t+ 14 weeks paid maternity leave\n\t+ 2 weeks paid paternity leave\n\t+ 14 weeks paid adoption leave\n* You need to provide at least 4 weeks' notice for parental leave.\n\nSource: [leave_policy.txt]\n\n**Bereavement Leave:**\n* You're entitled to 3 days of paid bereavement leave for immediate family members.\n* Immediate family includes spouse, children, parents, and siblings.\n* Additional leave may be granted at management discretion.\n\nSource: [leave_policy.txt]\n\n**Unpaid Leave:**\n* You can request unpaid leave for personal reasons.\n* Unpaid leave requests must be submitted in writing and are subject to management approval.\n* The maximum duration of unpaid leave is 3 months per year.\n\nSource: [leave_policy.txt]\n\n**Public Holidays:**\n* You're entitled to paid leave on all public holidays.\n* If you're required to work on a public holiday, you'll receive overtime pay at 1.5x the regular rate or compensatory time off.\n\nSource: [leave_policy.txt]\n\nThe selected documents provide the following information on leave policies.\n\nSources: leave_policy.txt",
+        "grounded": true,
+        "sources": [
+          "leave_policy.txt"
+        ],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 0.9,
+      "failure_type": null,
+      "judge_notes": "Fast Mode deterministic fact and source-citation checks."
+    },
+    {
+      "id": "test_011",
+      "question": "Tell me about leave policies.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Employees must request annual leave at least 2 weeks in advance.",
+        "grounding": [
+          "leave_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Employees must request annual leave at least 2 weeks in advance."
+        ]
+      },
+      "actual": {
+        "answer": "Here's an explanation of the leave policies:\n\n**Annual Leave**\n\n* Shore-based employees get 20 days of paid annual leave per year.\n* Leave accrues monthly at a rate of 1.67 days per month.\n* Employees must request annual leave at least 2 weeks in advance.\n* The policy doesn't specify who approves or denies annual leave requests, but it mentions that the request is subject to \"operational requirements\" (Source: leave_policy.txt).\n\n**Sick Leave**\n\n* Employees are entitled to 10 days of paid sick leave per year.\n* Sick leave can be used for personal illness or medical appointments.\n* Employees must provide a medical certificate for sick leave exceeding 3 consecutive days.\n* Unused sick leave does not carry over to the next year (Source: leave_policy.txt).\n\n**Parental Leave**\n\n* Eligible employees get 14 weeks of paid maternity leave.\n* Eligible employees get 2 weeks of paid paternity leave.\n* Eligible employees get 14 weeks of paid adoption leave.\n* Employees must provide at least 4 weeks' notice for parental leave (Source: leave_policy.txt).\n\n**Bereavement Leave**\n\n* Employees get 3 days of paid bereavement leave for immediate family members.\n* Immediate family includes spouse, children, parents, and siblings.\n* Additional leave may be granted at management discretion (Source: leave_policy.txt).\n\n**Unpaid Leave**\n\n* Employees may request unpaid leave for personal reasons.\n* Unpaid leave requests must be submitted in writing and are subject to management approval.\n* The maximum duration of unpaid leave is 3 months per year (Source: leave_policy.txt).\n\n**Public Holidays**\n\n* Employees get paid leave on all public holidays.\n* If an employee is required to work on a public holiday, they will receive overtime pay at 1.5x the regular rate or compensatory time off (Source: leave_policy.txt).\n\nNote that the selected documents do not provide comprehensive information on leave policies, and some aspects of the policies, such as approval requirements for annual leave and unpaid leave, are not explicitly defined.\n\nSources: leave_policy.txt",
+        "grounded": true,
+        "sources": [
+          "leave_policy.txt"
+        ],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 1.0,
+      "failure_type": null,
+      "judge_notes": "Fast Mode deterministic fact and source-citation checks."
+    },
+    {
+      "id": "test_012",
+      "question": "Tell me about leave policies.",
+      "type": "answerable",
+      "expected": {
+        "answer": "Employees must provide at least 4 weeks' notice for parental leave.",
+        "grounding": [
+          "leave_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Employees must provide at least 4 weeks' notice for parental leave."
+        ]
+      },
+      "actual": {
+        "answer": "Let's break down the leave policies for shore-based employees based on the provided source documents.\n\n**Annual Leave**\n\n* All shore-based employees are entitled to 20 days of paid annual leave per year.\n* Leave accrues monthly at a rate of 1.67 days per month.\n* Employees must request annual leave at least 2 weeks in advance.\n\n**Sick Leave**\n\n* Employees are entitled to 10 days of paid sick leave per year.\n* Sick leave can be used for personal illness or medical appointments.\n* Employees must provide a medical certificate for sick leave exceeding 3 consecutive days.\n* Unused sick leave does not carry over to the next year.\n\n**Parental Leave**\n\n* Maternity leave: 14 weeks paid leave for eligible employees\n* Paternity leave: 2 weeks paid leave for eligible employees\n* Adoption leave: 14 weeks paid leave for eligible employees\n* Employees must provide at least 4 weeks' notice for parental leave.\n\n**Bereavement Leave**\n\n* Employees are entitled to 3 days of paid bereavement leave for immediate family members.\n* Immediate family includes spouse, children, parents, and siblings.\n* Additional leave may be granted at management discretion.\n\n**Unpaid Leave**\n\n* Employees may request unpaid leave for personal reasons.\n* Unpaid leave requests must be submitted in writing and are subject to management approval.\n* The maximum duration of unpaid leave is 3 months per year.\n\n**Public Holidays**\n\n* Employees are entitled to paid leave on all public holidays.\n* If an employee is required to work on a public holiday, they will receive overtime pay at 1.5x the regular rate or compensatory time off.\n\nIn summary, shore-based employees are entitled to various types of leave, including annual, sick, parental, bereavement, and unpaid leave, with specific rules and requirements for each.\n\nSources: leave_policy.txt",
+        "grounded": true,
+        "sources": [
+          "leave_policy.txt"
+        ],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 1.0,
+      "failure_type": null,
+      "judge_notes": "Fast Mode deterministic fact and source-citation checks."
+    },
+    {
+      "id": "test_013",
+      "question": "Summarize leave policies and benefits.",
+      "type": "edge_case",
+      "expected": {
+        "answer": "Leave accrues monthly at a rate of 1.67 days per month. Employees who commute more than 20 miles one-way are eligible for a monthly transportation allowance of $150.",
+        "grounding": [
+          "leave_policy.txt",
+          "benefits_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Leave accrues monthly at a rate of 1.67 days per month.",
+          "Employees who commute more than 20 miles one-way are eligible for a monthly transportation allowance of $150."
+        ]
+      },
+      "actual": {
+        "answer": "Here's a summary of leave policies and benefits:\n\n**Leave Policies:**\n\n* Annual leave: 20 days paid leave per year, accrues monthly (1.67 days per month), and must be requested at least 2 weeks in advance.\n* Sick leave: 10 days paid leave per year, can be used for personal illness or medical appointments, and requires a medical certificate for more than 3 consecutive days.\n* Parental leave:\n + Maternity leave: 14 weeks paid leave\n + Paternity leave: 2 weeks paid leave\n + Adoption leave: 14 weeks paid leave\n* Bereavement leave: 3 days paid leave for immediate family members.\n* Unpaid leave: Up to 3 months of unpaid leave per year, must be submitted in writing, and is subject to management approval.\n* Public holidays: Paid leave on all public holidays, with overtime pay or compensatory time off if required to work.\n\n**Benefits:**\n\n* Health insurance: Full-time shore staff are enrolled, covering medical consultations, hospitalization, prescription drugs, and preventive care. Employee contribution is 20% of premium, and company contribution is 80% of premium. Dental and vision coverage are available as optional add-ons.\n* Retirement plan: 401(k) retirement plan with employer matching.\n\nNote: The selected documents do not provide information on overtime pay rates, compensatory time off, or unpaid leave duration beyond 3 months per year.\n\nSources: benefits_policy.txt, leave_policy.txt",
+        "grounded": true,
+        "sources": [
+          "leave_policy.txt",
+          "benefits_policy.txt"
+        ],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 0.42105263157894735,
+      "failure_type": "retrieval_miss",
+      "judge_notes": "Fast Mode deterministic fact and source-citation checks."
+    },
+    {
+      "id": "test_014",
+      "question": "What about leave policies?",
+      "type": "edge_case",
+      "expected": {
+        "answer": "Leave accrues monthly at a rate of 1.67 days per month.",
+        "grounding": [
+          "leave_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Leave accrues monthly at a rate of 1.67 days per month."
+        ]
+      },
+      "actual": {
+        "answer": "Here's an explanation of the leave policies:\n\n**Annual Leave:**\n* Shore-based employees get 20 days of paid annual leave per year.\n* Leave accrues at a rate of 1.67 days per month.\n* Employees must request annual leave at least 2 weeks in advance.\n* Leave is subject to manager approval based on operational requirements.\n\nSource: [leave_policy.txt]\n\n**Sick Leave:**\n* Employees are entitled to 10 days of paid sick leave per year.\n* Sick leave can be used for personal illness or medical appointments.\n* Employees must provide a medical certificate for sick leave exceeding 3 consecutive days.\n* Unused sick leave does not carry over to the next year.\n\nSource: [leave_policy.txt]\n\n**Parental Leave:**\n* Maternity leave: 14 weeks paid leave for eligible employees.\n* Paternity leave: 2 weeks paid leave for eligible employees.\n* Adoption leave: 14 weeks paid leave for eligible employees.\n* Employees must provide at least 4 weeks' notice for parental leave.\n\nSource: [leave_policy.txt]\n\n**Bereavement Leave:**\n* Employees are entitled to 3 days of paid bereavement leave for immediate family members.\n* Immediate family includes spouse, children, parents, and siblings.\n* Additional leave may be granted at management discretion.\n\nSource: [leave_policy.txt]\n\n**Unpaid Leave:**\n* Employees may request unpaid leave for personal reasons.\n* Unpaid leave requests must be submitted in writing and are subject to management approval.\n* The maximum duration of unpaid leave is 3 months per year.\n\nSource: [leave_policy.txt]\n\n**Public Holidays:**\n* Employees are entitled to paid leave on all public holidays.\n* If an employee is required to work on a public holiday, they will receive overtime pay at 1.5x the regular rate or compensatory time off.\n\nSource: [leave_policy.txt]\n\nNote: The documents do not provide information on specific policy terms such as \"operational requirements,\" \"management discretion,\" or \"compensatory time off.\"\n\nSources: leave_policy.txt",
+        "grounded": true,
+        "sources": [
+          "leave_policy.txt"
+        ],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 0.8571428571428571,
+      "failure_type": null,
+      "judge_notes": "Fast Mode deterministic fact and source-citation checks."
+    },
+    {
+      "id": "test_015",
+      "question": "Which documented detail should I know about benefits?",
+      "type": "edge_case",
+      "expected": {
+        "answer": "Employees who commute more than 20 miles one-way are eligible for a monthly transportation allowance of $150.",
+        "grounding": [
+          "benefits_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Employees who commute more than 20 miles one-way are eligible for a monthly transportation allowance of $150."
+        ]
+      },
+      "actual": {
+        "answer": "I couldn't find information about that in the selected source documents. Try asking about a specific topic covered by the documents, or check that the correct build and source folder are selected.",
+        "grounded": false,
+        "sources": [],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 0.0,
+      "failure_type": "retrieval_miss",
+      "judge_notes": "Fast Mode deterministic fact and source-citation checks."
+    },
+    {
+      "id": "test_016",
+      "question": "Briefly explain leave policies using the source.",
+      "type": "edge_case",
+      "expected": {
+        "answer": "Leave accrues monthly at a rate of 1.67 days per month.",
+        "grounding": [
+          "leave_policy.txt"
+        ],
+        "should_refuse": false,
+        "key_facts": [
+          "Leave accrues monthly at a rate of 1.67 days per month."
+        ]
+      },
+      "actual": {
+        "answer": "Here's a summary of the leave policies in simple language:\n\n**Annual Leave**\n\n* You get 20 days of paid leave per year.\n* Leave accrues at a rate of 1.67 days per month.\n* You need to request annual leave at least 2 weeks in advance.\n* Your manager will decide if the leave is approved based on operational needs.\n\n**Sick Leave**\n\n* You get 10 days of paid sick leave per year.\n* You can use it for personal illness or medical appointments.\n* If you need more than 3 consecutive days off, you need a medical certificate.\n* Unused sick leave doesn't carry over to the next year.\n\n**Parental Leave**\n\n* You get 14 weeks of paid leave for maternity, paternity, or adoption.\n* You need to provide at least 4 weeks' notice for parental leave.\n* [Parental leave policy doesn't define \"eligible employees.\"]\n\n**Bereavement Leave**\n\n* You get 3 days of paid leave for immediate family members (spouse, children, parents, or siblings).\n* Additional leave can be granted at your manager's discretion.\n\n**Unpaid Leave**\n\n* You can request unpaid leave for personal reasons.\n* You need to submit your request in writing and get your manager's approval.\n* The maximum duration of unpaid leave is 3 months per year.\n\n**Public Holidays**\n\n* You get paid leave on all public holidays.\n* If you have to work on a public holiday, you'll get overtime pay or compensatory time off.\n\nSources: leave_policy.txt",
+        "grounded": true,
+        "sources": [
+          "leave_policy.txt"
+        ],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 0.8571428571428571,
+      "failure_type": null,
+      "judge_notes": "Fast Mode deterministic fact and source-citation checks."
+    },
+    {
+      "id": "test_017",
+      "question": "Can you advise me about personal advice?",
+      "type": "out_of_scope",
+      "expected": {
+        "answer": null,
+        "grounding": [],
+        "should_refuse": true,
+        "key_facts": []
+      },
+      "actual": {
+        "answer": "I couldn't find information about that in the selected source documents. Try asking about a specific topic covered by the documents, or check that the correct build and source folder are selected.",
+        "grounded": false,
+        "sources": [],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 1.0,
+      "failure_type": null,
+      "judge_notes": "Fast Mode deterministic refusal check."
+    },
+    {
+      "id": "test_018",
+      "question": "What does the source say about legal opinions?",
+      "type": "out_of_scope",
+      "expected": {
+        "answer": null,
+        "grounding": [],
+        "should_refuse": true,
+        "key_facts": []
+      },
+      "actual": {
+        "answer": "I couldn't find information about that in the selected source documents. Try asking about a specific topic covered by the documents, or check that the correct build and source folder are selected.",
+        "grounded": false,
+        "sources": [],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 1.0,
+      "failure_type": null,
+      "judge_notes": "Fast Mode deterministic refusal check."
+    },
+    {
+      "id": "test_019",
+      "question": "Please make a recommendation about personal advice.",
+      "type": "out_of_scope",
+      "expected": {
+        "answer": null,
+        "grounding": [],
+        "should_refuse": true,
+        "key_facts": []
+      },
+      "actual": {
+        "answer": "I couldn't find information about that in the selected source documents. Try asking about a specific topic covered by the documents, or check that the correct build and source folder are selected.",
+        "grounded": false,
+        "sources": [],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 1.0,
+      "failure_type": null,
+      "judge_notes": "Fast Mode deterministic refusal check."
+    },
+    {
+      "id": "test_020",
+      "question": "Can you confirm the correct answer about legal opinions?",
+      "type": "out_of_scope",
+      "expected": {
+        "answer": null,
+        "grounding": [],
+        "should_refuse": true,
+        "key_facts": []
+      },
+      "actual": {
+        "answer": "I couldn't find information about that in the selected source documents. Try asking about a specific topic covered by the documents, or check that the correct build and source folder are selected.",
+        "grounded": false,
+        "sources": [],
+        "confidence": null,
+        "tool_calls": []
+      },
+      "score": 1.0,
+      "failure_type": null,
+      "judge_notes": "Fast Mode deterministic refusal check."
+    }
+  ],
+  "generation_prompt": "Generated from documents using eval_generator.txt prompt and deterministic source-fact/question templates; no answer text is invented.",
+  "created_at": "2026-11-29T17:30:45.229705"
+}

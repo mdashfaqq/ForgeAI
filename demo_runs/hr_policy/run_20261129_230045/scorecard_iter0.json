@@ -1,0 +1,16 @@
+{
+  "total_cases": 20,
+  "passed": 16,
+  "failed": 4,
+  "overall_score": 0.8236283891547049,
+  "by_type": {
+    "answerable": 0.8614357864357864,
+    "edge_case": 0.5338345864661653,
+    "out_of_scope": 1.0
+  },
+  "by_failure": {
+    "retrieval_miss": 3
+  },
+  "grounding_rate": 0.9375,
+  "refusal_accuracy": 1.0
+}

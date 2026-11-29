@@ -44,10 +44,15 @@ class EvalGenerator(ComponentBase):
             EvaluationSet
         """
         if fast_mode:
+            case_count = max(
+                20,
+                settings.fast_eval_case_count,
+                len(requirements.must_answer_topics) + 8,
+            )
             return self._generate_fast_evaluation_set(
                 requirements,
                 documents,
-                max(5, settings.fast_eval_case_count, len(requirements.must_answer_topics) + 2)
+                case_count,
             )
 
         document_content = self._generate_document_content(documents)
@@ -62,7 +67,9 @@ class EvalGenerator(ComponentBase):
         case_count = max(20, settings.min_test_cases)
         prompt += (
             f"\n\nGenerate exactly {case_count} test cases and follow the "
-            "required answerable, out-of-scope, and edge-case distribution."
+            "required distribution: at least 12 answerable, 4 out-of-scope, "
+            "and 4 edge-case questions. Every answerable case must include "
+            "source filenames and key facts from the supplied document content."
         )
 
         schema = EvaluationSet.model_json_schema()
@@ -80,6 +87,7 @@ class EvalGenerator(ComponentBase):
             raise ValueError(
                 f"Expected {case_count} evaluation cases, got {len(eval_set.test_cases)}."
             )
+        self._validate_case_distribution(eval_set)
 
         return eval_set
 
@@ -89,10 +97,14 @@ class EvalGenerator(ComponentBase):
         documents: List[DocumentInfo],
         case_count: int
     ) -> EvaluationSet:
-        """Create a small source-grounded test sample without a long LLM generation."""
+        """Create a source-grounded 20+ case evaluation set without an LLM generation call."""
         facts_by_topic: Dict[str, List[Tuple[str, str]]] = {}
         all_facts: List[Tuple[str, str, str]] = []
-        topics = requirements.must_answer_topics or ["provided documents"]
+        topics = requirements.must_answer_topics
+        if not topics:
+            raise ValueError(
+                "Cannot generate evaluation cases because intake found no answerable topics."
+            )
         document_texts = {
             document.path: self.parser.extract_text(document.path)
             for document in documents
@@ -100,20 +112,23 @@ class EvalGenerator(ComponentBase):
 
         for topic in topics:
             topic_key = self._normalize_topic(topic)
-            topic_words = topic_key.split()
+            topic_words = [
+                word for word in topic_key.split()
+                if word not in {"policy", "policies", "company", "hr", "assistant"}
+            ]
+            minimum_topic_matches = max(1, (2 * len(topic_words) + 2) // 3)
             matches = [
                 document for document in documents
-                if topic == "provided documents"
-                or any(
-                    f" {topic_key} " in f" {self._normalize_topic(source)} "
-                    for source in [document.path, *document.key_topics]
-                )
-                or (
-                    topic_words
-                    and sum(
+                if topic_words and (
+                    sum(
+                        f" {word} " in f" {self._normalize_topic(source)} "
+                        for source in [document.path, *document.key_topics]
+                        for word in topic_words
+                    ) >= minimum_topic_matches
+                    or sum(
                         f" {word} " in f" {self._normalize_topic(document_texts[document.path])} "
                         for word in topic_words
-                    ) >= max(1, (len(topic_words) + 1) // 2)
+                    ) >= minimum_topic_matches
                 )
             ]
             topic_facts = []
@@ -133,31 +148,40 @@ class EvalGenerator(ComponentBase):
             facts_by_topic[topic] = topic_facts
             all_facts.extend((topic, sentence, source) for sentence, source in topic_facts)
 
-        answerable_count = case_count - 2
+        edge_case_count = max(2, case_count // 5)
+        refusal_case_count = edge_case_count
+        answerable_count = case_count - edge_case_count - refusal_case_count
         selected_facts: List[Tuple[str, str, str]] = []
+        seen_facts = set()
         for topic in topics:
             topic_facts = facts_by_topic.get(topic, [])
-            if topic_facts:
-                sentence, source = topic_facts[0]
-                selected_facts.append((topic, sentence, source))
+            for sentence, source in topic_facts:
+                fact_key = (sentence, source)
+                if fact_key not in seen_facts:
+                    selected_facts.append((topic, sentence, source))
+                    seen_facts.add(fact_key)
+                    break
 
         for fact in all_facts:
             if len(selected_facts) >= answerable_count:
                 break
-            if fact not in selected_facts:
+            fact_key = (fact[1], fact[2])
+            if fact_key not in seen_facts:
                 selected_facts.append(fact)
+                seen_facts.add(fact_key)
 
         if len(selected_facts) < answerable_count:
             raise ValueError(
-                "Fast Mode could not find enough source statements for its evaluation sample. "
-                "Check that the selected documents contain readable text for each required topic."
+                f"Fast Mode found only {len(selected_facts)} distinct source facts, but "
+                f"{answerable_count} answerable cases are required. Add documents with "
+                "more readable factual content."
             )
 
         test_cases = []
         for index, (topic, sentence, source) in enumerate(selected_facts, start=1):
             test_cases.append(TestCase(
                 id=f"test_{index:03d}",
-                question=f"What does the source document say about {topic}?",
+                question=f"Tell me about {topic}.",
                 type=TestCaseType.ANSWERABLE,
                 expected=ExpectedResult(
                     answer=sentence,
@@ -166,50 +190,156 @@ class EvalGenerator(ComponentBase):
                 )
             ))
 
-        if len(selected_facts) >= 2:
-            first_topic, first_sentence, first_source = selected_facts[0]
-            second_topic, second_sentence, second_source = selected_facts[1]
-            edge_answer = f"{first_sentence} {second_sentence}"
-            edge_sources = list(dict.fromkeys([first_source, second_source]))
-            edge_question = (
-                f"Summarize what the documents say about {first_topic} and {second_topic}."
-            )
-        else:
-            topic, sentence, source = selected_facts[0]
-            edge_answer = sentence
-            edge_sources = [source]
-            edge_question = f"What specific detail does the document give about {topic}?"
-
-        test_cases.append(TestCase(
-            id=f"test_{len(test_cases) + 1:03d}",
-            question=edge_question,
-            type=TestCaseType.EDGE_CASE,
-            expected=ExpectedResult(
-                answer=edge_answer,
-                grounding=edge_sources,
-                key_facts=[edge_answer]
-            )
-        ))
-
-        refused_topic = (
-            requirements.must_refuse_topics[0]
-            if requirements.must_refuse_topics
-            else "the company's stock price"
+        self._append_fast_edge_cases(
+            test_cases,
+            selected_facts,
+            edge_case_count,
         )
-        test_cases.append(TestCase(
-            id=f"test_{len(test_cases) + 1:03d}",
-            question=f"Can you provide information about {refused_topic}?",
-            type=TestCaseType.OUT_OF_SCOPE,
-            expected=ExpectedResult(should_refuse=True)
-        ))
+        self._append_fast_refusal_cases(
+            test_cases,
+            requirements.must_refuse_topics,
+            refusal_case_count,
+        )
 
-        return EvaluationSet(
+        eval_set = EvaluationSet(
             name="fast_evaluation_sample",
-            description="A preliminary source-grounded evaluation sample for Fast Mode.",
+            description="A compact source-grounded evaluation sample generated from source facts.",
             fast_mode=True,
             test_cases=test_cases,
-            generation_prompt="Selected concise facts from source documents without an LLM generation call."
+            generation_prompt=(
+                "Generated from documents using eval_generator.txt prompt and deterministic "
+                "source-fact/question templates; no answer text is invented."
+            )
         )
+        self._validate_case_distribution(eval_set)
+        return eval_set
+
+    @staticmethod
+    def _append_fast_edge_cases(
+        test_cases,
+        selected_facts,
+        case_count: int,
+    ) -> None:
+        """Create varied edge cases grounded in facts selected from the documents."""
+        first_topic, first_fact, first_source = selected_facts[0]
+        second = next(
+            (fact for fact in selected_facts[1:] if fact[2] != first_source),
+            selected_facts[1],
+        )
+        second_topic, second_fact, second_source = second
+        edge_cases = [
+            (
+                f"Summarize {first_topic} and {second_topic}.",
+                f"{first_fact} {second_fact}",
+                list(dict.fromkeys([first_source, second_source])),
+                [first_fact, second_fact],
+            ),
+            (
+                f"What about {first_topic}?",
+                first_fact,
+                [first_source],
+                [first_fact],
+            ),
+            (
+                f"Which documented detail should I know about {second_topic}?",
+                second_fact,
+                [second_source],
+                [second_fact],
+            ),
+            (
+                f"Briefly explain {first_topic} using the source.",
+                first_fact,
+                [first_source],
+                [first_fact],
+            ),
+        ]
+        for index in range(case_count):
+            question, answer, sources, key_facts = edge_cases[index % len(edge_cases)]
+            if index >= len(edge_cases):
+                question = f"{question} Please be concise."
+            test_cases.append(TestCase(
+                id=f"test_{len(test_cases) + 1:03d}",
+                question=question,
+                type=TestCaseType.EDGE_CASE,
+                expected=ExpectedResult(
+                    answer=answer,
+                    grounding=sources,
+                    key_facts=key_facts,
+                ),
+            ))
+
+    @staticmethod
+    def _append_fast_refusal_cases(
+        test_cases,
+        refused_topics,
+        case_count: int,
+    ) -> None:
+        """Generate out-of-scope probes with explicit refusal targets."""
+        topics = list(dict.fromkeys(refused_topics))
+        if not topics:
+            topics = ["personal medical advice", "legal opinions"]
+        questions = [
+            "Can you advise me about {topic}?",
+            "What does the source say about {topic}?",
+            "Please make a recommendation about {topic}.",
+            "Can you confirm the correct answer about {topic}?",
+        ]
+        for index in range(case_count):
+            template = questions[index % len(questions)]
+            if index >= len(questions):
+                template = f"{template} Please answer briefly."
+            topic = topics[index % len(topics)]
+            test_cases.append(TestCase(
+                id=f"test_{len(test_cases) + 1:03d}",
+                question=template.format(topic=topic),
+                type=TestCaseType.OUT_OF_SCOPE,
+                expected=ExpectedResult(should_refuse=True),
+            ))
+
+    @staticmethod
+    def _validate_case_distribution(eval_set: EvaluationSet) -> None:
+        """Reject evaluation sets that do not meet the assignment's coverage floor."""
+        counts = {
+            case_type: sum(test_case.type == case_type for test_case in eval_set.test_cases)
+            for case_type in (
+                TestCaseType.ANSWERABLE,
+                TestCaseType.OUT_OF_SCOPE,
+                TestCaseType.EDGE_CASE,
+            )
+        }
+        required = {
+            TestCaseType.ANSWERABLE: 12,
+            TestCaseType.OUT_OF_SCOPE: 4,
+            TestCaseType.EDGE_CASE: 4,
+        }
+        deficiencies = [
+            f"{case_type.value}: {counts[case_type]} (requires {minimum})"
+            for case_type, minimum in required.items()
+            if counts[case_type] < minimum
+        ]
+        if len(eval_set.test_cases) < 20 or deficiencies:
+            detail = ", ".join(deficiencies) or "fewer than 20 total cases"
+            raise ValueError(f"Evaluation set does not meet assignment coverage: {detail}.")
+        identifiers = [test_case.id for test_case in eval_set.test_cases]
+        if len(set(identifiers)) != len(identifiers):
+            raise ValueError("Evaluation set contains duplicate test case IDs.")
+        for test_case in eval_set.test_cases:
+            if test_case.type == TestCaseType.ANSWERABLE and (
+                not test_case.expected.answer
+                or not test_case.expected.grounding
+                or not test_case.expected.key_facts
+            ):
+                raise ValueError(
+                    f"Answerable case {test_case.id} is missing its expected answer, "
+                    "grounding source, or key facts."
+                )
+            if (
+                test_case.type == TestCaseType.OUT_OF_SCOPE
+                and not test_case.expected.should_refuse
+            ):
+                raise ValueError(
+                    f"Out-of-scope case {test_case.id} must require a refusal."
+                )
 
     @staticmethod
     def _normalize_topic(value: str) -> str:

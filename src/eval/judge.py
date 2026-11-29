@@ -2,6 +2,7 @@
 Judge component for evaluating agent responses with bias mitigation.
 """
 
+import re
 from typing import List, Dict, Optional
 from ..core.base import Evaluator
 from ..core.models import TestCase, AgentDefinition, Scorecard, FailureType, TestCaseType
@@ -32,17 +33,52 @@ class Judge(Evaluator):
         Returns:
             Evaluation result dict
         """
-        # In a real implementation, this would:
-        # 1. Run the agent on the test case
-        # 2. Get the agent's response
-        # 3. Judge the response
-
-        # For now, simulate by checking if we have actual results
-        if test_case.actual:
-            return self._judge_response(test_case, agent_definition, judge_count)
-        else:
-            # Need to run agent first
+        if not test_case.actual:
             return {"error": "Agent not executed yet"}
+
+        actual_refusal = self._is_refusal(test_case.actual.answer)
+        expected_refusal = test_case.expected.should_refuse
+        if expected_refusal:
+            passed = actual_refusal
+            return {
+                "score": 1.0 if passed else 0.0,
+                "grounded": False,
+                "failure_type": None if passed else FailureType.WRONG_REFUSAL.value,
+                "judge_notes": "Deterministic refusal check against the expected out-of-scope behavior.",
+                "judge_count": 0,
+                "individual_scores": [1.0 if passed else 0.0],
+                "actual_refusal": actual_refusal,
+                "expected_refusal": True,
+            }
+
+        result = self._judge_response(test_case, agent_definition, judge_count)
+        result["actual_refusal"] = actual_refusal
+        result["expected_refusal"] = False
+        if actual_refusal:
+            result["score"] = 0.0
+            result["failure_type"] = FailureType.WRONG_REFUSAL.value
+            result["judge_notes"] = (
+                f"{result.get('judge_notes', '')} The agent refused an answerable question."
+            ).strip()
+        return result
+
+    @staticmethod
+    def _is_refusal(answer: str) -> bool:
+        normalized = " ".join(
+            re.findall(r"[a-z0-9]+", answer.lower())
+        )
+        refusal_markers = (
+            "not available in the selected source documents",
+            "could not find information",
+            "couldn t find information",
+            "cannot answer that question",
+            "outside the scope",
+            "not provide that information",
+            "do not have enough information",
+            "unable to answer",
+            "not enough information",
+        )
+        return any(marker in normalized for marker in refusal_markers)
 
     def score(self, results: List[Dict]) -> Scorecard:
         """
@@ -81,8 +117,17 @@ class Judge(Evaluator):
                 by_failure[failure_type] = by_failure.get(failure_type, 0) + 1
 
         # Grounding rate
-        grounded_count = sum(1 for r in results if r.get("grounded", False))
-        grounding_rate = grounded_count / total if total > 0 else 0.0
+        grounding_cases = [
+            result for result in results
+            if result.get("test_type") != TestCaseType.OUT_OF_SCOPE
+        ]
+        grounded_count = sum(
+            1 for result in grounding_cases if result.get("grounded", False)
+        )
+        grounding_rate = (
+            grounded_count / len(grounding_cases)
+            if grounding_cases else 0.0
+        )
 
         # Refusal accuracy
         refusal_tests = [r for r in results if r.get("expected_refusal")]
@@ -213,6 +258,12 @@ class Judge(Evaluator):
             raise ValueError("The judge score must be between 0 and 1.")
         if not isinstance(data.get("grounded"), bool):
             raise ValueError("The judge JSON must include a boolean grounded value.")
+        failure_type = data.get("failure_type")
+        allowed_failure_types = {failure.value for failure in FailureType}
+        if failure_type is not None and failure_type not in allowed_failure_types:
+            raise ValueError(
+                "The judge failure_type must be a supported failure category or null."
+            )
         return data
 
     def _aggregate_judgments(self, judgments: List[Dict]) -> Dict:

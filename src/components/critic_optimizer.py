@@ -6,7 +6,7 @@ from typing import List, Dict
 from ..core.base import Optimizer
 from ..core.models import (
     AgentDefinition, TestCase, IterationLog, IterationChange,
-    FailureType, Scorecard
+    FailureType, Scorecard, RetrievalConfig, ToolType
 )
 from ..core.llm_client import get_llm_client
 from ..core.config import settings
@@ -84,13 +84,160 @@ class CriticOptimizer(Optimizer):
             failure_analysis=self._format_failure_analysis(failure_analysis)
         )
 
-        # Get LLM response
-        response = self.llm.generate(prompt)
+        if not failure_analysis:
+            return []
 
-        # Parse changes
-        changes = self._parse_changes(response)
+        schema = {
+            "type": "object",
+            "properties": {
+                "changes": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "component": {
+                                "type": "string",
+                                "enum": ["prompt", "retrieval", "tools", "output_contract"],
+                            },
+                            "parameter": {"type": "string"},
+                            "old_value": {"type": "string"},
+                            "new_value": {"type": "string"},
+                            "reason": {"type": "string"},
+                            "failures_addressed": {
+                                "type": "array",
+                                "items": {"type": "string"},
+                                "minItems": 1,
+                            },
+                        },
+                        "required": [
+                            "component",
+                            "parameter",
+                            "old_value",
+                            "new_value",
+                            "reason",
+                            "failures_addressed",
+                        ],
+                    },
+                },
+                "notes": {"type": "string"},
+            },
+            "required": ["changes", "notes"],
+        }
+        retry_prompt = (
+            "\n\nReturn a valid JSON object matching the schema exactly. "
+            "The changes array must be nonempty when failures remain. "
+            "Every change must target one or more listed failure IDs. Use only supported "
+            "parameters, and set each old_value to the agent's exact current value."
+        )
+        for attempt in range(2):
+            try:
+                data = self.llm.generate_structured(
+                    prompt + (retry_prompt if attempt else ""),
+                    schema,
+                )
+                if not isinstance(data, dict) or not isinstance(data.get("changes"), list):
+                    raise ValueError("Optimizer response must contain a changes array.")
+                changes = [
+                    IterationChange.model_validate(change)
+                    for change in data["changes"]
+                ]
+                failed_ids = {
+                    test_id
+                    for test_ids in failure_analysis.values()
+                    for test_id in test_ids
+                }
+                for change in changes:
+                    if (
+                        not change.failures_addressed
+                        or not set(change.failures_addressed) <= failed_ids
+                    ):
+                        raise ValueError(
+                            "Every optimizer change must cite one or more failed "
+                            "test-case IDs."
+                        )
+                    self._validate_change(agent, change)
+                if failed_ids and not changes:
+                    raise ValueError(
+                        "Optimizer omitted targeted changes despite remaining failures."
+                    )
+                return changes
+            except (TypeError, ValueError, KeyError) as error:
+                if attempt:
+                    raise ValueError(
+                        f"Optimizer returned an invalid targeted-change plan: {error}"
+                    ) from error
 
-        return changes
+        return []
+
+    def _validate_change(self, agent: AgentDefinition, change: IterationChange) -> None:
+        """Reject unsupported or inaccurate changes before they enter the iteration log."""
+        if change.component == "retrieval":
+            current = agent.retrieval.model_dump()
+            if change.parameter not in current:
+                raise ValueError(f"Unsupported retrieval parameter: {change.parameter}")
+            change.old_value = current[change.parameter]
+            value = change.new_value
+            if change.parameter == "rerank":
+                value = self._as_bool(value)
+            elif change.parameter in {"chunk_size", "chunk_overlap", "top_k"}:
+                value = int(value)
+            else:
+                value = float(value)
+            RetrievalConfig.model_validate({**current, change.parameter: value})
+            return
+
+        if change.component == "output_contract":
+            current = agent.output_contract.model_dump()
+            if change.parameter not in {
+                "include_sources", "include_confidence", "format", "add_constraint"
+            }:
+                raise ValueError(
+                    f"Unsupported output-contract parameter: {change.parameter}"
+                )
+            if change.parameter != "add_constraint":
+                change.old_value = current[change.parameter]
+            if change.parameter in {"include_sources", "include_confidence"}:
+                self._as_bool(change.new_value)
+            elif change.parameter == "format" and change.new_value not in {
+                "text", "json", "markdown"
+            }:
+                raise ValueError(f"Unsupported output format: {change.new_value}")
+            elif change.parameter == "add_constraint" and not str(change.new_value).strip():
+                raise ValueError("An output-contract constraint cannot be empty.")
+            return
+
+        if change.component == "tools":
+            if change.parameter not in {"add", "remove"}:
+                raise ValueError(f"Unsupported tool operation: {change.parameter}")
+            try:
+                tool_type = ToolType(change.new_value)
+            except ValueError as error:
+                raise ValueError(f"Unsupported tool: {change.new_value}") from error
+            if change.parameter == "add" and tool_type not in agent.tools:
+                raise ValueError(
+                    "Optimizer cannot add tools that intake did not select."
+                )
+            if change.parameter == "remove" and tool_type not in agent.tools:
+                raise ValueError("Optimizer cannot remove a tool that is not selected.")
+            return
+
+        if change.component == "prompt":
+            if change.parameter not in {"full_replace", "append", "prepend"}:
+                raise ValueError(f"Unsupported prompt operation: {change.parameter}")
+            if not isinstance(change.new_value, str) or not change.new_value.strip():
+                raise ValueError("Prompt changes must contain nonempty text.")
+            return
+
+        raise ValueError(f"Unsupported optimization component: {change.component}")
+
+    @staticmethod
+    def _as_bool(value) -> bool:
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str) and value.lower() in {"true", "false"}:
+            return value.lower() == "true"
+        raise ValueError(f"Expected a boolean value, received {value!r}.")
 
     def _format_eval_results(
         self,
@@ -170,7 +317,7 @@ class CriticOptimizer(Optimizer):
         elif param == "similarity_threshold":
             agent.retrieval.similarity_threshold = float(value)
         elif param == "rerank":
-            agent.retrieval.rerank = bool(value)
+            agent.retrieval.rerank = self._as_bool(value)
 
         return agent
 
@@ -199,7 +346,9 @@ class CriticOptimizer(Optimizer):
         from ..core.models import ToolType
 
         if change.parameter == "add":
-            agent.tools.append(ToolType(change.new_value))
+            tool_type = ToolType(change.new_value)
+            if tool_type not in agent.tools:
+                agent.tools.append(tool_type)
         elif change.parameter == "remove":
             agent.tools = [t for t in agent.tools if t.value != change.new_value]
 
@@ -214,9 +363,9 @@ class CriticOptimizer(Optimizer):
         param = change.parameter
 
         if param == "include_sources":
-            agent.output_contract.include_sources = bool(change.new_value)
+            agent.output_contract.include_sources = self._as_bool(change.new_value)
         elif param == "include_confidence":
-            agent.output_contract.include_confidence = bool(change.new_value)
+            agent.output_contract.include_confidence = self._as_bool(change.new_value)
         elif param == "format":
             agent.output_contract.format = change.new_value
         elif param == "add_constraint":

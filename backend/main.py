@@ -4,8 +4,8 @@ FastAPI backend for ForgeAI web application.
 
 from fastapi import FastAPI, HTTPException, BackgroundTasks, File, Form, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from typing import Literal, Optional
+from pydantic import BaseModel, Field, field_validator
+from typing import Dict, List, Literal, Optional
 import asyncio
 import ipaddress
 import socket
@@ -17,13 +17,17 @@ from html.parser import HTMLParser
 import sqlite3
 import threading
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from urllib.parse import urljoin, urlsplit
 
 import requests
 
+# Project root — always resolved relative to this file so the backend works
+# regardless of which directory uvicorn is launched from.
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
 # Add src to path
-sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.forgeai_orchestrator import ForgeAIOrchestrator
 from src.chat.chat_runner import ChatRunner
@@ -46,7 +50,7 @@ orchestrator = None
 # Store active builds
 active_builds = {}
 builds_lock = threading.RLock()
-build_state_db = Path("artifacts").resolve() / ".builds.sqlite3"
+build_state_db = PROJECT_ROOT / "artifacts" / ".builds.sqlite3"
 
 
 def _save_build(build_id: str, build: dict) -> None:
@@ -122,7 +126,21 @@ class BuildRequest(BaseModel):
     website_url: Optional[str] = None
     source_text: Optional[str] = None
     interactive: bool = False
-    fast_mode: bool = True
+    fast_mode: bool = False
+    clarifying_questions: List[Dict[str, str]] = Field(default_factory=list)
+
+    @field_validator("clarifying_questions")
+    @classmethod
+    def validate_clarifying_questions(cls, value):
+        if len(value) > 5:
+            raise ValueError("Intake accepts at most five clarifying questions.")
+        if any(
+            not item.get("question", "").strip()
+            or not item.get("answer", "").strip()
+            for item in value
+        ):
+            raise ValueError("Each clarification requires a question and an answer.")
+        return value
 
 
 class ChatRequest(BaseModel):
@@ -189,7 +207,7 @@ def _resolve_agent_path(build: dict) -> Optional[str]:
             if not agent_name:
                 return None
 
-            artifacts_dir = Path("artifacts")
+            artifacts_dir = PROJECT_ROOT / "artifacts"
             candidates = sorted(
                 artifacts_dir.glob("run_*/agent_definition.json"),
                 key=lambda candidate: candidate.stat().st_mtime,
@@ -213,9 +231,15 @@ def _build_response(build_id: str, build: dict) -> dict:
                 result.setdefault("agent_path", agent_path)
             if build.get("document_folder"):
                 result.setdefault("document_folder", build["document_folder"])
+            created_at = build.get("created_at")
+            if isinstance(created_at, str) and created_at and not (
+                created_at.endswith("Z") or "+" in created_at[10:] or "-" in created_at[10:]
+            ):
+                created_at = f"{created_at}Z"
             return {
                 "build_id": build_id,
                 **build,
+                "created_at": created_at,
                 "result": result,
                 "agent_path": agent_path,
             }
@@ -348,7 +372,7 @@ def _fetch_website_text(url: str) -> tuple[str, str]:
 
 
 def _create_source_folder(source_id: str) -> Path:
-    folder = Path("artifacts").resolve() / "source_documents" / source_id
+    folder = PROJECT_ROOT / "artifacts" / "source_documents" / source_id
     folder.mkdir(parents=True, exist_ok=False)
     return folder
 
@@ -362,6 +386,7 @@ def _queue_build(
     source_type: str,
     background_tasks: BackgroundTasks,
     source_url: Optional[str] = None,
+    clarifying_questions: Optional[List[Dict[str, str]]] = None,
 ) -> None:
     _validate_source_folder(document_folder)
     build = {
@@ -372,7 +397,8 @@ def _queue_build(
         "source_url": source_url,
         "interactive": interactive,
         "fast_mode": fast_mode,
-        "created_at": datetime.utcnow().isoformat(),
+        "clarifying_questions": clarifying_questions or [],
+        "created_at": datetime.now(timezone.utc).isoformat(),
         "progress": 0,
         "current_stage": "Queued",
         "result": None,
@@ -388,6 +414,7 @@ def _queue_build(
         document_folder,
         interactive,
         fast_mode,
+        clarifying_questions or [],
     )
 
 
@@ -437,6 +464,7 @@ async def build_agent(request: BuildRequest, background_tasks: BackgroundTasks):
             source_type="text",
             background_tasks=background_tasks,
             source_url=request.website_url,
+            clarifying_questions=request.clarifying_questions,
         )
     elif request.source_type == "website":
         if not request.website_url:
@@ -450,7 +478,8 @@ async def build_agent(request: BuildRequest, background_tasks: BackgroundTasks):
             "source_url": validated_url,
             "interactive": request.interactive,
             "fast_mode": request.fast_mode,
-            "created_at": datetime.utcnow().isoformat(),
+            "clarifying_questions": request.clarifying_questions,
+            "created_at": datetime.now(timezone.utc).isoformat(),
             "progress": 0,
             "current_stage": "Queued to fetch website source",
             "result": None,
@@ -466,6 +495,7 @@ async def build_agent(request: BuildRequest, background_tasks: BackgroundTasks):
             validated_url,
             request.interactive,
             request.fast_mode,
+            request.clarifying_questions,
         )
     else:
         if not request.document_folder:
@@ -478,6 +508,7 @@ async def build_agent(request: BuildRequest, background_tasks: BackgroundTasks):
             fast_mode=request.fast_mode,
             source_type=request.source_type,
             background_tasks=background_tasks,
+            clarifying_questions=request.clarifying_questions,
         )
 
     return {
@@ -492,7 +523,8 @@ async def build_agent_from_uploads(
     background_tasks: BackgroundTasks,
     brief: str = Form(...),
     interactive: bool = Form(False),
-    fast_mode: bool = Form(True),
+    fast_mode: bool = Form(False),
+    clarifying_questions: str = Form("[]"),
     files: list[UploadFile] = File(...),
 ):
     """Start a build from user-uploaded source documents."""
@@ -502,6 +534,27 @@ async def build_agent_from_uploads(
         raise HTTPException(status_code=400, detail="Upload at least one source document.")
     if len(files) > 20:
         raise HTTPException(status_code=400, detail="Upload no more than 20 files at a time.")
+    try:
+        intake_questions = json.loads(clarifying_questions)
+        if not isinstance(intake_questions, list) or any(
+            not isinstance(item, dict)
+            or not isinstance(item.get("question"), str)
+            or not isinstance(item.get("answer"), str)
+            for item in intake_questions
+        ):
+            raise ValueError("Expected a list of question/answer objects.")
+        if len(intake_questions) > 5:
+            raise ValueError("Intake accepts at most five clarifying questions.")
+        if any(
+            not item["question"].strip() or not item["answer"].strip()
+            for item in intake_questions
+        ):
+            raise ValueError("Each clarification requires a question and an answer.")
+    except (json.JSONDecodeError, ValueError) as error:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid clarifying_questions form value: {error}",
+        ) from error
 
     pending_files: list[tuple[str, bytes]] = []
     total_bytes = 0
@@ -537,6 +590,7 @@ async def build_agent_from_uploads(
         fast_mode=fast_mode,
         source_type="upload",
         background_tasks=background_tasks,
+        clarifying_questions=intake_questions,
     )
 
     return {
@@ -551,7 +605,8 @@ async def run_build(
     brief: str,
     document_folder: str,
     interactive: bool,
-    fast_mode: bool
+    fast_mode: bool,
+    clarifying_questions: Optional[List[Dict[str, str]]] = None,
 ):
     """Run the build process in background."""
     try:
@@ -581,7 +636,8 @@ async def run_build(
             document_folder=document_folder,
             interactive=interactive,
             fast_mode=fast_mode,
-            progress_callback=update_progress
+            progress_callback=update_progress,
+            clarifying_questions=clarifying_questions,
         )
 
         agent_path = Path(report.artifact_path or "") / "agent_definition.json"
@@ -635,6 +691,7 @@ async def run_website_build(
     website_url: str,
     interactive: bool,
     fast_mode: bool,
+    clarifying_questions: Optional[List[Dict[str, str]]] = None,
 ) -> None:
     """Fetch and persist a website source, then continue with the normal build."""
     _update_build(
@@ -661,6 +718,7 @@ async def run_website_build(
             str(source_folder),
             interactive,
             fast_mode,
+            clarifying_questions,
         )
     except Exception as error:
         _update_build(
@@ -729,7 +787,7 @@ async def chat(request: ChatRequest):
 @app.get("/api/artifacts")
 async def list_artifacts():
     """List all artifact directories."""
-    artifacts_dir = Path("artifacts")
+    artifacts_dir = PROJECT_ROOT / "artifacts"
     if not artifacts_dir.exists():
         return {"artifacts": []}
 
@@ -754,7 +812,7 @@ async def list_artifacts():
 @app.get("/api/artifacts/{run_name}")
 async def get_artifact_files(run_name: str):
     """Get files in an artifact directory."""
-    run_path = Path("artifacts") / run_name
+    run_path = PROJECT_ROOT / "artifacts" / run_name
     if not run_path.exists():
         raise HTTPException(status_code=404, detail="Artifact run not found")
 
@@ -775,7 +833,7 @@ async def get_artifact_files(run_name: str):
 @app.get("/api/artifacts/{run_name}/{file_name}")
 async def get_artifact_content(run_name: str, file_name: str):
     """Get content of an artifact file."""
-    file_path = Path("artifacts") / run_name / file_name
+    file_path = PROJECT_ROOT / "artifacts" / run_name / file_name
     if not file_path.exists():
         raise HTTPException(status_code=404, detail="File not found")
 
