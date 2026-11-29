@@ -114,7 +114,18 @@ class ForgeAIOrchestrator:
             print(f"\n❌ ABORT: Requirements not groundable")
             print(f"Recommendation: {groundability_report.recommendation}")
             print(f"Unsupported topics: {', '.join(groundability_report.unsupported_topics)}")
-            raise Exception("Requirements not groundable. Pipeline aborted.")
+            if any(
+                "too short" in item["gap"]
+                for item in groundability_report.gap_analysis
+            ):
+                raise ValueError(
+                    "The selected source contains too little readable text to build an agent. "
+                    "Upload a document or paste the source text."
+                )
+            raise ValueError(
+                "Requirements are not supported by the selected source documents. "
+                f"Unsupported topics: {', '.join(groundability_report.unsupported_topics)}."
+            )
 
         print(f"[OK] Groundable (coverage: {groundability_report.coverage_score:.2%})")
 
@@ -281,7 +292,13 @@ class ForgeAIOrchestrator:
         for topic in requirements.must_answer_topics:
             normalized_topic = re.sub(r"[^a-z0-9]+", " ", topic.lower()).strip()
             words = [word for word in normalized_topic.split() if len(word) > 3]
-            matched = bool(words) and sum(word in normalized_text for word in words) >= max(1, len(words) // 2)
+            if normalized_topic == "provided documents":
+                source_word_count = len(re.findall(r"\b[a-z0-9]{2,}\b", normalized_text))
+                matched = source_word_count >= 20
+            else:
+                matched = bool(words) and sum(
+                    word in normalized_text for word in words
+                ) >= max(1, len(words) // 2)
             if matched:
                 covered.append(topic)
             else:
@@ -289,7 +306,15 @@ class ForgeAIOrchestrator:
             gap_analysis.append({
                 "topic": topic,
                 "coverage": "100%" if matched else "0%",
-                "gap": "" if matched else "No direct source match found",
+                "gap": (
+                    ""
+                    if matched
+                    else (
+                        "Source text is too short to identify a supported topic"
+                        if normalized_topic == "provided documents"
+                        else "No direct source match found"
+                    )
+                ),
                 "severity": "low" if matched else "high",
             })
 

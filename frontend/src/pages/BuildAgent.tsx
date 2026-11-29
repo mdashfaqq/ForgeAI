@@ -31,8 +31,8 @@ interface BuildStatus {
     confidence: string
     agent_name: string
     agent_description: string
-    recommendations: string[]
-    remaining_failures: string[]
+    recommendations?: string[]
+    remaining_failures?: string[]
   }
   error?: string
 }
@@ -643,11 +643,11 @@ export default function BuildAgent() {
                     <p className="text-sm text-gray-400">{buildStatus.result.agent_description}</p>
                   </div>
 
-                  {buildStatus.result.recommendations.length > 0 && (
+                  {(buildStatus.result.recommendations ?? []).length > 0 && (
                     <div className="rounded-lg bg-gray-700 p-4">
                       <h4 className="mb-2 font-semibold text-white">Recommendations</h4>
                       <ul className="space-y-1 text-sm text-gray-400">
-                        {buildStatus.result.recommendations.map((recommendation, index) => (
+                        {(buildStatus.result.recommendations ?? []).map((recommendation, index) => (
                           <li key={`${index}-${recommendation}`} className="flex gap-2">
                             <span>{index + 1}.</span>
                             <span>{recommendation}</span>
@@ -657,11 +657,11 @@ export default function BuildAgent() {
                     </div>
                   )}
 
-                  {buildStatus.result.remaining_failures.length > 0 && (
+                  {(buildStatus.result.remaining_failures ?? []).length > 0 && (
                     <div className="rounded-lg border border-yellow-700 bg-yellow-900/50 p-4">
                       <h4 className="mb-2 font-semibold text-yellow-300">Remaining Failures</h4>
                       <p className="text-sm text-yellow-200">
-                        {buildStatus.result.remaining_failures.join(', ')}
+                        {(buildStatus.result.remaining_failures ?? []).join(', ')}
                       </p>
                     </div>
                   )}

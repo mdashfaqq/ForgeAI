@@ -7,6 +7,11 @@ interface Message {
   content: string
 }
 
+interface StoredChatState {
+  selectedBuildId: string
+  histories: Record<string, Message[]>
+}
+
 interface BuildOption {
   build_id: string
   created_at: string
@@ -15,15 +20,56 @@ interface BuildOption {
   document_folder: string
 }
 
+const CHAT_STORAGE_KEY = 'forgeai.chatState'
+
+function readChatState(): StoredChatState {
+  try {
+    const stored = localStorage.getItem(CHAT_STORAGE_KEY)
+    if (!stored) return { selectedBuildId: '', histories: {} }
+
+    const parsed = JSON.parse(stored) as Partial<StoredChatState>
+    const histories = Object.fromEntries(
+      Object.entries(parsed.histories ?? {}).map(([buildId, messages]) => [
+        buildId,
+        Array.isArray(messages)
+          ? messages.filter(
+              (message): message is Message =>
+                Boolean(message) &&
+                (message.role === 'user' || message.role === 'assistant') &&
+                typeof message.content === 'string'
+            )
+          : [],
+      ])
+    )
+    return {
+      selectedBuildId:
+        typeof parsed.selectedBuildId === 'string' ? parsed.selectedBuildId : '',
+      histories,
+    }
+  } catch (error) {
+    console.warn('Could not restore chat history:', error)
+    localStorage.removeItem(CHAT_STORAGE_KEY)
+    return { selectedBuildId: '', histories: {} }
+  }
+}
+
+function readChatHistory(buildId: string): Message[] {
+  return readChatState().histories[buildId] ?? []
+}
+
 export default function ChatAgent() {
   const [agentPath, setAgentPath] = useState('')
   const [documentFolder, setDocumentFolder] = useState('')
   const [builds, setBuilds] = useState<BuildOption[]>([])
-  const [selectedBuildId, setSelectedBuildId] = useState('')
+  const [selectedBuildId, setSelectedBuildId] = useState(
+    () => readChatState().selectedBuildId
+  )
   const [isLoadingBuilds, setIsLoadingBuilds] = useState(true)
   const [setupError, setSetupError] = useState('')
   const [message, setMessage] = useState('')
-  const [messages, setMessages] = useState<Message[]>([])
+  const [messages, setMessages] = useState<Message[]>(
+    () => readChatHistory(readChatState().selectedBuildId)
+  )
   const [isLoading, setIsLoading] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
@@ -34,6 +80,23 @@ export default function ChatAgent() {
   useEffect(() => {
     scrollToBottom()
   }, [messages])
+
+  useEffect(() => {
+    if (!selectedBuildId) return
+
+    try {
+      const stored = readChatState()
+      localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify({
+        selectedBuildId,
+        histories: {
+          ...stored.histories,
+          [selectedBuildId]: messages,
+        },
+      } satisfies StoredChatState))
+    } catch (error) {
+      console.error('Could not save chat history:', error)
+    }
+  }, [selectedBuildId, messages])
 
   const loadBuilds = async () => {
     setIsLoadingBuilds(true)
@@ -103,6 +166,7 @@ export default function ChatAgent() {
       setSelectedBuildId(preferredBuild.build_id)
       setAgentPath(preferredBuild.agent_path)
       setDocumentFolder(preferredBuild.document_folder)
+      setMessages(readChatHistory(preferredBuild.build_id))
     } catch (error) {
       console.error('Failed to load completed builds:', error)
       setSetupError(
@@ -127,7 +191,7 @@ export default function ChatAgent() {
       setDocumentFolder(build.document_folder)
       setSetupError('')
     }
-    setMessages([])
+    setMessages(readChatHistory(buildId))
   }
 
   const canChat = Boolean(agentPath.trim() && documentFolder.trim())
@@ -277,8 +341,8 @@ export default function ChatAgent() {
               }`}
             >
               {msg.role === 'assistant' && (
-                <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0">
-                  <Bot className="w-5 h-5 text-white" />
+                <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black text-neutral-100 shadow-[0_0_18px_rgba(255,255,255,0.06)]">
+                  <Bot className="h-5 w-5" strokeWidth={1.7} />
                 </div>
               )}
               <div
@@ -291,8 +355,8 @@ export default function ChatAgent() {
                 <p className="whitespace-pre-wrap">{msg.content}</p>
               </div>
               {msg.role === 'user' && (
-                <div className="w-8 h-8 rounded-full bg-gray-600 flex items-center justify-center flex-shrink-0">
-                  <User className="w-5 h-5 text-white" />
+                <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-white/10 bg-[#0b0b0b] text-neutral-300">
+                  <User className="h-5 w-5" strokeWidth={1.7} />
                 </div>
               )}
             </div>
@@ -300,8 +364,8 @@ export default function ChatAgent() {
 
           {isLoading && (
             <div className="flex gap-3 justify-start">
-              <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center flex-shrink-0">
-                <Bot className="w-5 h-5 text-white animate-pulse" />
+              <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black text-neutral-100 shadow-[0_0_18px_rgba(255,255,255,0.06)]">
+                <Bot className="h-5 w-5 animate-pulse" strokeWidth={1.7} />
               </div>
               <div className="bg-gray-700 rounded-lg p-4">
                 <div className="flex gap-1">

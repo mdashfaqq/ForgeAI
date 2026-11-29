@@ -33,6 +33,9 @@ ENV/
 *.swo
 *~
 
+# Node.js
+node_modules/
+
 # Environment
 .env
 .env.local

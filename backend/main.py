@@ -134,6 +134,7 @@ SUPPORTED_SOURCE_EXTENSIONS = {".pdf", ".csv", ".txt", ".md"}
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
 MAX_WEBSITE_BYTES = 5 * 1024 * 1024
 MAX_PASTED_TEXT_BYTES = 1024 * 1024
+MIN_WEBSITE_TEXT_CHARS = 100
 
 
 class _PageTextExtractor(HTMLParser):
@@ -332,8 +333,14 @@ def _fetch_website_text(url: str) -> tuple[str, str]:
             text = "".join(parser.parts)
 
         text = "\n".join(line.strip() for line in text.splitlines() if line.strip())
-        if not text:
-            raise HTTPException(status_code=400, detail="No readable text was found on this webpage.")
+        if len(" ".join(text.split())) < MIN_WEBSITE_TEXT_CHARS:
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    "This webpage returned too little readable text to build a useful agent. "
+                    "Use Paste text to provide the page content, or upload the document instead."
+                ),
+            )
         return current_url, text[:MAX_WEBSITE_BYTES]
 
     raise HTTPException(status_code=400, detail="Website redirected too many times.")
