@@ -122,7 +122,6 @@ class BuildRequest(BaseModel):
     website_url: Optional[str] = None
     source_text: Optional[str] = None
     interactive: bool = False
-    fast_mode: bool = False
 
 
 class ChatRequest(BaseModel):
@@ -426,7 +425,7 @@ async def build_agent(request: BuildRequest, background_tasks: BackgroundTasks):
             brief=request.brief.strip(),
             document_folder=str(source_folder),
             interactive=request.interactive,
-            fast_mode=request.fast_mode,
+            fast_mode=True,
             source_type="text",
             background_tasks=background_tasks,
             source_url=request.website_url,
@@ -442,7 +441,7 @@ async def build_agent(request: BuildRequest, background_tasks: BackgroundTasks):
             "source_type": "website",
             "source_url": validated_url,
             "interactive": request.interactive,
-            "fast_mode": request.fast_mode,
+            "fast_mode": True,
             "created_at": datetime.utcnow().isoformat(),
             "progress": 0,
             "current_stage": "Queued to fetch website source",
@@ -458,7 +457,7 @@ async def build_agent(request: BuildRequest, background_tasks: BackgroundTasks):
             request.brief.strip(),
             validated_url,
             request.interactive,
-            request.fast_mode,
+            True,
         )
     else:
         if not request.document_folder:
@@ -468,7 +467,7 @@ async def build_agent(request: BuildRequest, background_tasks: BackgroundTasks):
             brief=request.brief.strip(),
             document_folder=request.document_folder,
             interactive=request.interactive,
-            fast_mode=request.fast_mode,
+            fast_mode=True,
             source_type=request.source_type,
             background_tasks=background_tasks,
         )
@@ -484,7 +483,6 @@ async def build_agent(request: BuildRequest, background_tasks: BackgroundTasks):
 async def build_agent_from_uploads(
     background_tasks: BackgroundTasks,
     brief: str = Form(...),
-    fast_mode: bool = Form(False),
     interactive: bool = Form(False),
     files: list[UploadFile] = File(...),
 ):
@@ -527,7 +525,7 @@ async def build_agent_from_uploads(
         brief=brief.strip(),
         document_folder=str(source_folder),
         interactive=interactive,
-        fast_mode=fast_mode,
+        fast_mode=True,
         source_type="upload",
         background_tasks=background_tasks,
     )

@@ -211,7 +211,9 @@ class ChatRunner:
 
 User Question: {query}
 
-Answer using only facts explicitly supported by the source excerpts. Do not add general HR knowledge, assumptions, or examples that are absent from these excerpts. If the excerpts do not answer the question, say that the selected documents do not provide the information. For a broad question, summarize the relevant supported information across the excerpts. Cite the source filename for each factual section."""
+Explain the answer in simple, everyday language, as if helping an employee understand the policy. Paraphrase the source instead of copying its sentences or formatting. Briefly explain policy terms when the excerpts make their meaning clear; if not, keep the original term and say the document does not define it. Use short sentences and bullets for multiple rules. Keep all dates, amounts, eligibility conditions, exceptions, and approval requirements accurate.
+
+Use only facts explicitly supported by the source excerpts. Do not add general HR knowledge, assumptions, or examples absent from the excerpts. If the excerpts do not answer the question, say that the selected documents do not provide the information. For a broad question, summarize the relevant supported information across the excerpts. Cite the source filename for each factual section."""
 
         # Generate response
         response = self.llm.generate(prompt)

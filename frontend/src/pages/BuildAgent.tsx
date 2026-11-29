@@ -42,7 +42,6 @@ interface PersistedBuildState {
   documentFolder: string
   sourceType: 'folder' | 'upload' | 'website' | 'text'
   websiteUrl: string
-  fastMode: boolean
   buildId: string | null
   buildStatus: BuildStatus | null
   isBuilding: boolean
@@ -57,7 +56,6 @@ function readBuildState(): PersistedBuildState {
     documentFolder: 'data/demo1/docs',
     sourceType: 'folder',
     websiteUrl: '',
-    fastMode: true,
     buildId: null,
     buildStatus: null,
     isBuilding: false,
@@ -121,7 +119,6 @@ export default function BuildAgent() {
   const [websiteUrl, setWebsiteUrl] = useState(initialState.websiteUrl)
   const [sourceText, setSourceText] = useState('')
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([])
-  const [fastMode, setFastMode] = useState(initialState.fastMode)
   const [buildId, setBuildId] = useState<string | null>(initialState.buildId)
   const [buildStatus, setBuildStatus] = useState<BuildStatus | null>(initialState.buildStatus)
   const [isBuilding, setIsBuilding] = useState(initialState.isBuilding)
@@ -134,7 +131,6 @@ export default function BuildAgent() {
         documentFolder,
         sourceType,
         websiteUrl,
-        fastMode,
         buildId,
         buildStatus,
         isBuilding,
@@ -143,7 +139,7 @@ export default function BuildAgent() {
     } catch (error) {
       console.error('Could not save build state:', error)
     }
-  }, [brief, documentFolder, sourceType, websiteUrl, fastMode, buildId, buildStatus, isBuilding, buildError])
+  }, [brief, documentFolder, sourceType, websiteUrl, buildId, buildStatus, isBuilding, buildError])
 
   useEffect(() => {
     if (!buildId || !isBuilding) return
@@ -215,7 +211,7 @@ export default function BuildAgent() {
       status: 'pending',
       progress: 0,
       current_stage: 'Sending build request',
-      fast_mode: fastMode,
+      fast_mode: true,
     })
 
     try {
@@ -224,7 +220,6 @@ export default function BuildAgent() {
             const formData = new FormData()
             formData.append('brief', brief.trim())
             formData.append('interactive', 'false')
-            formData.append('fast_mode', String(fastMode))
             uploadedFiles.forEach((file) => formData.append('files', file))
             return axios.post('/api/build/upload', formData)
           })()
@@ -240,7 +235,6 @@ export default function BuildAgent() {
                     ...(websiteUrl.trim() ? { website_url: websiteUrl.trim() } : {}),
                   }),
             interactive: false,
-            fast_mode: fastMode,
           })
 
       setBuildId(response.data.build_id)
@@ -473,26 +467,19 @@ export default function BuildAgent() {
             </div>
           </div>
 
-          <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-gray-700 bg-gray-900/50 p-4">
-            <input
-              type="checkbox"
-              className="mt-1 h-4 w-4 accent-blue-500"
-              checked={fastMode}
-              onChange={(event) => setFastMode(event.target.checked)}
-              disabled={isBuilding}
-            />
+          <div className="flex items-start gap-3 rounded-lg border border-gray-700 bg-gray-900/50 p-4">
             <span className="flex-1">
               <span className="flex items-center gap-2 font-medium text-white">
                 <Zap className="h-4 w-4 text-yellow-400" />
                 Fast Mode
-                <span className="rounded-full bg-blue-900 px-2 py-0.5 text-xs text-blue-200">Recommended</span>
+                <span className="rounded-full bg-blue-900 px-2 py-0.5 text-xs text-blue-200">Always on</span>
               </span>
               <span className="mt-1 block text-sm text-gray-400">
-                Generate a small, source-grounded test set, use one judge, and skip optimization rounds.
-                Results are preliminary. Turn this off for a full evaluation.
+                Builds use a compact, source-grounded evaluation and skip slow optimization rounds.
+                Results are preliminary.
               </span>
             </span>
-          </label>
+          </div>
 
           <div className="flex gap-3">
             <button
@@ -508,7 +495,7 @@ export default function BuildAgent() {
               className="btn-primary flex flex-1 items-center justify-center gap-2 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isBuilding ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
-              {isBuilding ? 'Building...' : fastMode ? 'Quick Build' : 'Build Agent'}
+              {isBuilding ? 'Building...' : 'Build Agent'}
             </button>
             {terminal && (
               <button onClick={resetBuild} className="btn-secondary flex items-center gap-2" title="Clear build result">
